@@ -108,6 +108,8 @@ No domain or pipeline code changes.
 - Hybrid search, re-ranking, agents, streaming, a second product and offer letters.
 - The Head of Consumer Credit role: no pack needs it.
 - Refresh tokens and login rate limiting.
+- Self-registration: the three accounts are seeded. In a bank, roles are given by an administrator;
+  letting users pick a role would bypass the authority limits and the four-eyes rule.
 - OCR and Arabic.
 
 ## With more time

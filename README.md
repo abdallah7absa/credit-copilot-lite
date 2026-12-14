@@ -101,10 +101,13 @@ npm test          # no internet or API key needed
 ## 5-minute demo path
 
 1. Run `./run.sh` and open <http://localhost:3000>.
-2. Sign in as `credit.officer`, press **Re-ingest** under **Policy documents**: every file reports its status.
-3. On the **Policy** tab ask *What is the maximum debt burden ratio?* The answer cites CP-2025 clause CP-4.1.
+2. Sign in as `credit.officer`, open **Assistant** and press **Re-ingest** above the policy documents
+   list: every file reports its status.
+3. In the assistant, ask *What is the maximum debt burden ratio?* The answer cites CP-2025 clause
+   CP-4.1.
 4. Ask *What was the maximum debt burden ratio under the 2024 policy?* The edition changes.
-5. Ask *What is the policy on crypto-backed loans?* It refuses.
+5. Ask *What is the policy on crypto-backed loans?* It answers that the documents do not contain
+   enough information.
 6. Open **Applications**, assess `APP-001`: installment 8,630.39, DBR 42.10%, maximum 330,000.
 7. Assess `APP-002`: a counter-offer of 330,000 because the requested amount exceeds 45%.
 8. Assess `APP-004`: the hidden instruction is detected and the case is referred.

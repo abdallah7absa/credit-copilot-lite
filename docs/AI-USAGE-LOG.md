@@ -10,6 +10,7 @@ An AI coding assistant was used on 14 December 2026.
 | Plan the project with NestJS and React | The plan, the layering and the library choices |
 | Build it step by step and test it | The backend, the frontend, the tests, Docker setup, CI, the run script and these documents |
 | Explain each step | Study notes |
+| Redesign the web UI from my own mockups and the bank logo | Several UI versions; the last one follows my layout and takes its colours from the logo |
 
 ## What I decided or wrote myself
 
@@ -29,6 +30,9 @@ assistant. Changes I make by hand will be listed here.
 | The memo prompt listed placeholder names without their meaning; with the real model, a memo said "complies fully with clause 42.10%". | Reading the memo from a manual run with Gemini. | Each placeholder is now listed with its meaning. |
 | The CI workflow ran the formatting check over the secret scanner's report file, so every first CI run failed. | The first GitHub Actions runs. | The report file is ignored. |
 | The first tests did not cover age exactly at the limit or the product's minimum and maximum amounts, which the brief requires. | Checking the tests against the brief before committing. | Added `rules.spec.ts`. |
+| In the chat screen, long document names pushed the document list under the chat, so the assistant's avatar and the input covered it. | I saw it in the browser and sent a screenshot. | The list may shrink and cuts long names with an ellipsis. |
+| Making only the sheet scroll squeezed the decision cards to their header. | I saw it on the Decisions page and sent a screenshot. | Page rows keep their full height and the sheet scrolls. |
+| After the redesign, the README demo path still named a "Policy" tab that no longer existed, and the UI used its own refusal wording instead of the brief's sentence. | Checking every requirement of the brief against the repository. | The demo path names the Assistant page; the UI shows the API's sentence. |
 
 ## How the output was checked
 
