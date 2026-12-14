@@ -372,6 +372,8 @@ hr,
   min-height: 0;
   overflow-y: auto;
   display: grid;
+  /* Rows keep their full height; the page scrolls instead of squeezing the cards. */
+  grid-auto-rows: max-content;
   align-content: start;
   gap: 24px;
   padding: 32px 40px 48px;
