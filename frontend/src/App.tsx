@@ -3,15 +3,16 @@ import type { Session } from './api';
 import { Applications } from './Applications';
 import { Ask } from './Ask';
 import { Assessments } from './Assessments';
+import { Brand } from './Brand';
 import { ROLE_LABELS } from './format';
 import { Login } from './Login';
 
-const TABS = ['Ask', 'Applications', 'Decisions'] as const;
+const TABS = ['Policy', 'Applications', 'Decisions'] as const;
 
 export function App() {
-  // The token lives in memory only, so reloading the page logs out.
+  // The token lives in memory only, so reloading the page signs out.
   const [session, setSession] = useState<Session>();
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Ask');
+  const [tab, setTab] = useState<(typeof TABS)[number]>('Policy');
 
   if (!session) return <Login onLogin={setSession} />;
 
@@ -19,9 +20,7 @@ export function App() {
     <>
       <header className="app-header">
         <div className="inner">
-          <span className="brand">
-            Credit <span>Copilot</span> Lite
-          </span>
+          <Brand />
           <nav className="tabs" aria-label="Sections">
             {TABS.map((name) => (
               <button
@@ -35,18 +34,17 @@ export function App() {
             ))}
           </nav>
           <div className="user">
-            <div>
-              <strong>{session.username}</strong>
-              <small>{ROLE_LABELS[session.role]}</small>
-            </div>
+            <span>
+              {session.username} <span className="role">· {ROLE_LABELS[session.role]}</span>
+            </span>
             <button className="btn small" onClick={() => setSession(undefined)}>
-              Log out
+              Sign out
             </button>
           </div>
         </div>
       </header>
       <main>
-        {tab === 'Ask' && <Ask session={session} />}
+        {tab === 'Policy' && <Ask session={session} />}
         {tab === 'Applications' && <Applications session={session} />}
         {tab === 'Decisions' && <Assessments session={session} />}
       </main>

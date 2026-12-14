@@ -27,7 +27,7 @@ export function Applications({ session }: { session: Session }) {
       body.append('file', file);
       const { id } = await api<{ id: string }>('applications', session, body);
       setApplications(await api('applications', session));
-      setNotice(`Application ${id} uploaded.`);
+      setNotice(`${id} uploaded.`);
     });
 
   const assess = (id: string) =>
@@ -43,18 +43,11 @@ export function Applications({ session }: { session: Session }) {
 
   return (
     <>
-      <section className="card">
-        <div className="card-header">
-          <div className="stack">
-            <h2>Applications</h2>
-            <p className="muted small">
-              Assessing runs the fixed pipeline: protected attributes are removed, the policy
-              edition is chosen by date, figures are extracted and verified, and code applies every
-              rule.
-            </p>
-          </div>
-          <label className="btn">
-            Upload pack (PDF)
+      <section className="panel">
+        <div className="panel-head">
+          <h2>Applications ({applications.length})</h2>
+          <label className="btn small" style={{ color: 'inherit', fontSize: 12 }}>
+            Upload PDF
             <input
               type="file"
               accept="application/pdf"
@@ -68,58 +61,56 @@ export function Applications({ session }: { session: Session }) {
             />
           </label>
         </div>
-        {error && (
-          <p className="banner error" role="alert">
-            {error}
-          </p>
-        )}
-        {notice && <p className="banner info">{notice}</p>}
-        {applications.length === 0 ? (
-          <p className="empty">No applications yet. Upload a pack or run the seed command.</p>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Application</th>
-                  <th>Received</th>
-                  <th>Amount (EGP)</th>
-                  <th>Tenor</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {applications.map((a) => (
-                  <tr key={a.id}>
-                    <td>
-                      <strong>{a.id}</strong>
-                    </td>
-                    <td className="num">{a.applicationDate}</td>
-                    <td className="num">{money(a.requestedAmount)}</td>
-                    <td className="num">{a.tenorMonths} months</td>
-                    <td style={{ textAlign: 'right' }}>
-                      <button
-                        className="btn small primary"
-                        onClick={() => void assess(a.id)}
-                        disabled={busy}
-                      >
-                        {assessingId === a.id && <span className="spinner" aria-hidden />}
-                        {assessingId === a.id ? 'Assessing…' : 'Assess'}
-                      </button>
-                    </td>
+        <div className="panel-body">
+          {error && (
+            <p className="notice error" role="alert">
+              {error}
+            </p>
+          )}
+          {notice && <p className="notice info">{notice}</p>}
+          {applications.length === 0 ? (
+            <p className="empty">No applications.</p>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Reference</th>
+                    <th>Received</th>
+                    <th className="num">Amount (EGP)</th>
+                    <th className="num">Tenor (months)</th>
+                    <th />
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                </thead>
+                <tbody>
+                  {applications.map((a) => (
+                    <tr key={a.id}>
+                      <td className="code">{a.id}</td>
+                      <td>{a.applicationDate}</td>
+                      <td className="num">{money(a.requestedAmount)}</td>
+                      <td className="num">{a.tenorMonths}</td>
+                      <td style={{ textAlign: 'right' }}>
+                        <button
+                          className="btn small"
+                          onClick={() => void assess(a.id)}
+                          disabled={busy}
+                        >
+                          {assessingId === a.id && <span className="spinner" aria-hidden />}
+                          {assessingId === a.id ? 'Assessing' : 'Assess'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </section>
       <div ref={resultRef}>
         {result && (
           <AssessmentCard assessment={result}>
-            <p className="muted small">
-              Saved as pending. A credit officer decides it under <strong>Decisions</strong>.
-            </p>
+            <p className="muted small">Saved for approval. See Decisions.</p>
           </AssessmentCard>
         )}
       </div>

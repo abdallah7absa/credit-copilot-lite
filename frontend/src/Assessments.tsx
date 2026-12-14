@@ -26,35 +26,26 @@ export function Assessments({ session }: { session: Session }) {
 
   return (
     <>
-      <section className="card">
-        <div className="card-header">
-          <div className="stack">
-            <h2>Decisions</h2>
-            <p className="muted small">
-              {session.role === 'loan_officer'
-                ? 'You can follow decisions here. Only credit officers can approve or reject.'
-                : 'The server checks your authority limit and the four-eyes rule on every decision.'}
-            </p>
-          </div>
-          <nav className="tabs" aria-label="Filter" style={{ flex: 'none' }}>
+      <section className="panel">
+        <div className="panel-head">
+          <h2>Decisions</h2>
+          <div className="filter" role="group" aria-label="Filter">
             {(Object.keys(FILTERS) as Filter[]).map((key) => (
-              <button
-                key={key}
-                className="tab"
-                aria-current={filter === key ? 'page' : undefined}
-                onClick={() => setFilter(key)}
-              >
+              <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>
                 {FILTERS[key].label}
                 {assessments && ` (${assessments.filter(FILTERS[key].test).length})`}
               </button>
             ))}
-          </nav>
+          </div>
         </div>
+        {session.role === 'loan_officer' && (
+          <div className="panel-body">
+            <p className="muted small">Read only. Approval requires a credit officer.</p>
+          </div>
+        )}
       </section>
-      {!assessments && <p className="card empty">Loading decisions…</p>}
-      {assessments && shown.length === 0 && (
-        <p className="card empty">Nothing here. Assess an application to create a decision.</p>
-      )}
+      {!assessments && <p className="panel empty">Loading…</p>}
+      {assessments && shown.length === 0 && <p className="panel empty">No assessments.</p>}
       {shown.map((a) => (
         <AssessmentCard key={a.id} assessment={a}>
           {session.role !== 'loan_officer' && (
@@ -91,7 +82,7 @@ function Decide({
         <button className="btn primary" disabled={busy} onClick={() => void send('issue')}>
           Issue offer
         </button>
-        {error && <p className="banner error">{error}</p>}
+        {error && <p className="notice error">{error}</p>}
       </div>
     );
   }
@@ -105,38 +96,39 @@ function Decide({
     a.approvalRequiredFrom === 'senior_credit_officer' && session.role === 'credit_officer';
 
   return (
-    <div className="stack">
+    <div className="stack" style={{ borderTop: '1px solid var(--border)', paddingTop: '0.9rem' }}>
       {ownWork && (
-        <p className="banner info">
-          You prepared this assessment, so another officer must approve it (four-eyes rule, PM-3).
-        </p>
+        <p className="notice info">Prepared by you. Another officer must approve (PM-3).</p>
       )}
       {needsHigher && !ownWork && (
-        <p className="banner info">
-          This needs a {roleLabel(a.approvalRequiredFrom!)}. The server will refuse your approval.
+        <p className="notice info">
+          Above your authority. Requires a {roleLabel(a.approvalRequiredFrom!)} (PM-2).
         </p>
       )}
-      <label>
-        Comment {a.recommendation === 'refer' && '(a justification is required for referrals)'}
-        <textarea value={comment} onChange={(e) => setComment(e.target.value)} />
-      </label>
-      <label>
-        Clause not met (required to reject)
-        <input
-          type="text"
-          list={`clauses-${a.id}`}
-          placeholder="e.g. CP-3.5"
-          value={clause}
-          onChange={(e) => setClause(e.target.value)}
-        />
-        <datalist id={`clauses-${a.id}`}>
-          {clauses.map((c) => (
-            <option key={c} value={c} />
-          ))}
-        </datalist>
-      </label>
+      <div className="form-grid">
+        <label>
+          Comment{a.recommendation === 'refer' && ' (justification required)'}
+          <textarea value={comment} onChange={(e) => setComment(e.target.value)} />
+        </label>
+        <label>
+          Clause not met (for rejection)
+          <input
+            type="text"
+            className="code"
+            list={`clauses-${a.id}`}
+            placeholder="CP-3.5"
+            value={clause}
+            onChange={(e) => setClause(e.target.value)}
+          />
+          <datalist id={`clauses-${a.id}`}>
+            {clauses.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+        </label>
+      </div>
       {error && (
-        <p className="banner error" role="alert">
+        <p className="notice error" role="alert">
           {error}
         </p>
       )}

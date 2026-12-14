@@ -3,24 +3,22 @@ import type { Assessment } from './api';
 import { Badge, money, percent, roleLabel, type Tone } from './format';
 
 const RECOMMENDATIONS: Record<string, { label: string; tone: Tone }> = {
-  approve: { label: 'Recommend approval', tone: 'ok' },
+  approve: { label: 'Approve', tone: 'ok' },
   counter_offer: { label: 'Counter-offer', tone: 'info' },
-  decline: { label: 'Recommend decline', tone: 'bad' },
-  refer: { label: 'Refer to a person', tone: 'warn' },
+  decline: { label: 'Decline', tone: 'bad' },
+  refer: { label: 'Refer', tone: 'warn' },
 };
 
 const STATUSES: Record<Assessment['status'], { label: string; tone: Tone }> = {
-  pending_approval: { label: 'Pending approval', tone: 'warn' },
+  pending_approval: { label: 'Pending', tone: 'neutral' },
   approved: { label: 'Approved', tone: 'ok' },
   rejected: { label: 'Rejected', tone: 'bad' },
-  issued: { label: 'Offer issued', tone: 'ok' },
+  issued: { label: 'Issued', tone: 'ok' },
 };
 
-const RESULTS: Record<string, { label: string; tone: Tone }> = {
-  pass: { label: '✓ Pass', tone: 'ok' },
-  fail: { label: '✗ Fail', tone: 'bad' },
-  refer: { label: '! Refer', tone: 'warn' },
-};
+const RESULTS: Record<string, Tone> = { pass: 'ok', fail: 'bad', refer: 'warn' };
+
+const dateTime = (iso: string) => iso.slice(0, 16).replace('T', ' ');
 
 /** React escapes all text, so model output is never treated as HTML. */
 export function AssessmentCard({
@@ -34,77 +32,72 @@ export function AssessmentCard({
     label: a.recommendation,
     tone: 'neutral',
   };
-  const status = STATUSES[a.status];
   const dbrRule = a.rules.find((r) => r.rule === 'Debt burden ratio');
   const c = a.calculation;
 
   return (
-    <article className="card">
-      <div className="card-header">
+    <article className="panel">
+      <div className="panel-head">
         <div className="row">
-          <h3>{a.applicationId}</h3>
+          <h3 className="code">{a.applicationId}</h3>
           <Badge tone={recommendation.tone}>{recommendation.label}</Badge>
-          <Badge tone={status.tone}>{status.label}</Badge>
+          <Badge tone={STATUSES[a.status].tone}>{STATUSES[a.status].label}</Badge>
         </div>
         <span className="muted small">
-          {a.policyEdition ? `Policy ${a.policyEdition}` : 'No policy edition'} · prepared by{' '}
-          {a.preparedBy}
+          {a.policyEdition ?? 'No edition'} · prepared by {a.preparedBy} · {dateTime(a.createdAt)}
         </span>
       </div>
+      <div className="panel-body">
+        {a.referralReason && (
+          <p className="notice warn">
+            <strong>Referral reason:</strong> {a.referralReason}
+          </p>
+        )}
 
-      {a.referralReason && (
-        <p className="banner warn">
-          <strong>Why it needs a person:</strong> {a.referralReason}
-        </p>
-      )}
+        {c && (
+          <dl className="figures">
+            <Figure
+              label="Recommended"
+              value={a.recommendedAmount === null ? '—' : money(a.recommendedAmount)}
+              note={
+                c.recommendedInstallment === null
+                  ? undefined
+                  : `${money(c.recommendedInstallment)} / month`
+              }
+            />
+            <Figure label="Installment (requested)" value={money(c.monthlyInstallment)} />
+            <Figure
+              label="DBR"
+              value={percent(c.debtBurdenRatio)}
+              note={dbrRule ? dbrRule.limit : undefined}
+            />
+            <Figure label="Max. eligible" value={money(c.maximumEligibleAmount)} />
+            <Figure label="Rate" value={`${c.annualRatePercent}%`} note="p.a., pricing table" />
+          </dl>
+        )}
 
-      {c && (
-        <div className="stats">
-          <Stat
-            label="Recommended amount"
-            value={a.recommendedAmount === null ? '—' : `EGP ${money(a.recommendedAmount)}`}
-            note={
-              c.recommendedInstallment === null
-                ? undefined
-                : `${money(c.recommendedInstallment)} a month`
-            }
-          />
-          <Stat label="Installment (requested)" value={money(c.monthlyInstallment)} />
-          <Stat
-            label="Debt burden ratio"
-            value={percent(c.debtBurdenRatio)}
-            note={dbrRule ? `limit: ${dbrRule.limit}` : undefined}
-          />
-          <Stat label="Maximum eligible" value={`EGP ${money(c.maximumEligibleAmount)}`} />
-          <Stat
-            label="Annual rate"
-            value={`${c.annualRatePercent}%`}
-            note="from the pricing table"
-          />
+        <div className="memo">
+          <p className="muted small">Memo</p>
+          <p>{a.memo}</p>
         </div>
-      )}
 
-      <div className="memo">
-        <p className="muted small">Credit memo</p>
-        <p>{a.memo}</p>
-      </div>
+        <Rules rules={a.rules} />
 
-      <Rules rules={a.rules} />
-
-      <p className="muted small">
-        Removed before assessment: {a.removedAttributes.join(', ').replaceAll('_', ' ') || 'none'}
-        {a.approvalRequiredFrom &&
-          ` · Approval needs: ${roleLabel(a.approvalRequiredFrom)} or higher`}
-      </p>
-
-      {a.decidedBy && (
-        <p className={`banner ${a.status === 'rejected' ? 'error' : 'info'}`}>
-          {a.status === 'rejected' ? 'Rejected' : 'Approved'} by <strong>{a.decidedBy}</strong>
-          {a.decisionClause && ` under ${a.decisionClause}`}
-          {a.decisionComment && `: “${a.decisionComment}”`}
+        <p className="muted small">
+          Excluded attributes: {a.removedAttributes.join(', ').replaceAll('_', ' ') || 'none'}
+          {a.approvalRequiredFrom && ` · Approver: ${roleLabel(a.approvalRequiredFrom)} or above`}
         </p>
-      )}
-      {children}
+
+        {a.decidedBy && (
+          <p className={`notice ${a.status === 'rejected' ? 'error' : 'info'}`}>
+            {a.status === 'rejected' ? 'Rejected' : 'Approved'} by {a.decidedBy}
+            {a.decidedAt && ` on ${dateTime(a.decidedAt)}`}
+            {a.decisionClause && `, clause ${a.decisionClause}`}
+            {a.decisionComment && `: ${a.decisionComment}`}
+          </p>
+        )}
+        {children}
+      </div>
     </article>
   );
 }
@@ -124,7 +117,7 @@ function Rules({ rules }: { rules: Rule[] }) {
           <summary>
             {attention.length === 0
               ? `All ${passed.length} rules passed`
-              : `${passed.length} other rules passed`}
+              : `${passed.length} rules passed`}
           </summary>
           <RuleTable rules={passed} />
         </details>
@@ -146,38 +139,37 @@ function RuleTable({ rules }: { rules: Rule[] }) {
             <th>Result</th>
             <th>Applicant</th>
             <th>Requirement</th>
-            <th>Source</th>
+            <th>Clause</th>
           </tr>
         </thead>
         <tbody>
-          {rules.map((r) => {
-            const result = RESULTS[r.result] ?? { label: r.result, tone: 'neutral' as Tone };
-            return (
-              <tr key={r.rule}>
-                <td>{r.rule}</td>
-                <td>
-                  <Badge tone={result.tone}>{result.label}</Badge>
-                </td>
-                <td className="num">{readable(r.actual)}</td>
-                <td className="muted">{readable(r.limit)}</td>
-                <td className="muted nowrap">
-                  {r.citation.documentCode} {r.citation.clause}
-                </td>
-              </tr>
-            );
-          })}
+          {rules.map((r) => (
+            <tr key={r.rule}>
+              <td>{r.rule}</td>
+              <td>
+                <Badge tone={RESULTS[r.result] ?? 'neutral'}>{r.result}</Badge>
+              </td>
+              <td>{readable(r.actual)}</td>
+              <td className="muted">{readable(r.limit)}</td>
+              <td className="code nowrap">
+                {r.citation.documentCode} {r.citation.clause}
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
   );
 }
 
-function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+function Figure({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="stat">
-      <div className="label">{label}</div>
-      <div className="value">{value}</div>
-      {note && <div className="muted small">{note}</div>}
+    <div className="figure">
+      <dt>{label}</dt>
+      <dd>
+        {value}
+        {note && <small>{note}</small>}
+      </dd>
     </div>
   );
 }
