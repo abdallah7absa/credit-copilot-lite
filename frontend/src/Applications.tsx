@@ -46,7 +46,7 @@ export function Applications({ session }: { session: Session }) {
       <section className="panel">
         <div className="panel-head">
           <h2>Applications ({applications.length})</h2>
-          <label className="btn small" style={{ color: 'inherit', fontSize: 12 }}>
+          <label className="btn small primary">
             Upload PDF
             <input
               type="file"
