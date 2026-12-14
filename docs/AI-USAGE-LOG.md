@@ -26,6 +26,8 @@ assistant. Changes I make by hand will be listed here.
 | The Docker image ran `prisma generate` at start as a non-root user, writing into a folder owned by root, so the container would have crashed. | A second review pass of the generated code. | The container only applies migrations at start; the client is generated at build time. |
 | The assess endpoint did not return which role must approve, although the brief's example output includes it. | Same review, comparing the response with Appendix E of the brief. | It now returns the same shape as reading an assessment; a test checks the field. |
 | The Gemini adapter read only the first part of a reply, so a reply split into parts would lose text. | Same review. | All text parts are joined, skipping "thought" parts. |
+| The memo prompt listed placeholder names without their meaning; with the real model, a memo said "complies fully with clause 42.10%". | Reading the memo from a manual run with Gemini. | Each placeholder is now listed with its meaning. |
+| The CI workflow ran the formatting check over the secret scanner's report file, so every first CI run failed. | The first GitHub Actions runs. | The report file is ignored. |
 | The first tests did not cover age exactly at the limit or the product's minimum and maximum amounts, which the brief requires. | Checking the tests against the brief before committing. | Added `rules.spec.ts`. |
 
 ## How the output was checked
