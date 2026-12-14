@@ -5,7 +5,8 @@ WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 COPY backend/package.json backend/
 COPY frontend/package.json frontend/
-RUN npm ci
+# Keep npm's download cache between builds, so a dependency change only downloads what changed.
+RUN --mount=type=cache,target=/root/.npm npm ci
 COPY backend backend
 COPY frontend frontend
 COPY corpus corpus
