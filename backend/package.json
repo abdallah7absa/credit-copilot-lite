@@ -10,7 +10,8 @@
     "setup": "prisma generate && prisma migrate deploy",
     "start": "node dist/main.js",
     "seed": "node dist/cli/seed.js",
-    "evaluate": "node dist/cli/evaluate.js"
+    "evaluate": "node dist/cli/evaluate.js",
+    "migrate": "prisma migrate deploy"
   },
   "dependencies": {
     "@lancedb/lancedb": "0.42.1",
