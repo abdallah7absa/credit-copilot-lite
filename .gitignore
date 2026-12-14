@@ -10,3 +10,4 @@ backend/src/generated/
 *.db-journal
 *.tsbuildinfo
 *.log
+results.sarif
