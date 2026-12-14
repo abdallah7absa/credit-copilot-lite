@@ -68,11 +68,11 @@
   --shadow-tile: 0 1px 2px rgb(0 0 0 / 40%), 0 1px 3px 1px rgb(0 0 0 / 25%);
   --shadow-fab: 0 4px 8px 3px rgb(0 0 0 / 30%), 0 1px 3px rgb(0 0 0 / 40%);
   --brand-panel:
-    radial-gradient(28rem 28rem at 0% 0%, rgb(111 151 102 / 35%), transparent 70%),
-    radial-gradient(26rem 26rem at 100% 100%, rgb(186 155 96 / 45%), transparent 70%),
-    linear-gradient(160deg, #e3eef5 0%, #d3e6f1 50%, #efe4cc 100%);
-  --on-brand-panel: #112c4c;
-  --brand-tile: rgb(17 44 76 / 9%);
+    radial-gradient(28rem 28rem at 0% 0%, rgb(111 151 102 / 22%), transparent 70%),
+    radial-gradient(26rem 26rem at 100% 100%, rgb(186 155 96 / 20%), transparent 70%),
+    linear-gradient(160deg, #0a1624 0%, #0f2438 55%, #11282a 100%);
+  --on-brand-panel: #e2e9ef;
+  --brand-tile: rgb(255 255 255 / 9%);
   color-scheme: dark;
 }
 
@@ -208,7 +208,8 @@ hr,
 .shell {
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr);
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   padding: 12px 12px 12px 0;
 }
 
@@ -217,9 +218,8 @@ hr,
 }
 
 .nav-drawer {
-  position: sticky;
-  top: 12px;
-  height: calc(100vh - 24px);
+  height: 100%;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -345,12 +345,15 @@ hr,
   display: none;
 }
 
+/* The sheet stays put; only its content scrolls. */
 .sheet {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--sheet);
   border-radius: 20px;
   box-shadow: var(--shadow-sheet);
-  padding: 0 40px 48px;
 }
 
 .sheet-head {
@@ -358,14 +361,20 @@ hr,
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  flex: none;
   min-height: 104px;
+  margin: 0 40px;
   border-bottom: 1px solid var(--divider);
 }
 
 .page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   display: grid;
+  align-content: start;
   gap: 24px;
-  padding-top: 32px;
+  padding: 32px 40px 48px;
 }
 
 .icon-btn {
@@ -545,35 +554,6 @@ hr,
 .badge.neutral {
   background: var(--tile-2);
   color: var(--muted);
-}
-
-.progress {
-  position: relative;
-  height: 6px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--primary) 16%, transparent);
-}
-
-.progress span {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--primary);
-}
-
-.progress.bad span {
-  background: var(--bad);
-}
-
-.progress::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  top: 1px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--primary);
 }
 
 /* Buttons */
@@ -1040,7 +1020,7 @@ details[open] summary {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  min-height: calc(100vh - 220px);
+  min-height: calc(100vh - 240px);
 }
 
 .chat-head {
@@ -1364,6 +1344,8 @@ details[open] summary {
   .shell,
   .shell.collapsed {
     grid-template-columns: 1fr;
+    height: auto;
+    overflow: visible;
     padding: 0;
   }
 
@@ -1391,8 +1373,17 @@ details[open] summary {
   }
 
   .sheet {
+    overflow: visible;
     border-radius: 0;
-    padding: 0 16px 32px;
+  }
+
+  .sheet-head {
+    margin: 0 16px;
+  }
+
+  .page {
+    overflow: visible;
+    padding: 24px 16px 32px;
   }
 
   .form-grid {

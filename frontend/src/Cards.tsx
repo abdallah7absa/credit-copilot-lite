@@ -17,14 +17,6 @@ export const RECOMMENDATIONS: Record<string, { label: string; tone: Tone }> = {
   refer: { label: 'Refer', tone: 'warn' },
 };
 
-/** How far an application has moved through assess -> approve -> issue. */
-const PROGRESS: Record<Assessment['status'], number> = {
-  pending_approval: 50,
-  approved: 75,
-  rejected: 100,
-  issued: 100,
-};
-
 /** The most recent assessment of each application. */
 export function latestByApplication(assessments: Assessment[]) {
   const latest = new Map<string, Assessment>();
@@ -76,7 +68,6 @@ export function ApplicationCard({
   onAssess: () => void;
 }) {
   const status = latest ? STATUSES[latest.status] : { label: 'Not assessed', tone: 'neutral' };
-  const progress = latest ? PROGRESS[latest.status] : 0;
   return (
     <article className="tile" data-app={a.id}>
       <div className="tile-top">
@@ -97,16 +88,6 @@ export function ApplicationCard({
           {assessing ? 'Assessing' : 'Assess'}
         </button>
         <span className={`pill ${status.tone}`}>{status.label}</span>
-      </div>
-      <div
-        className={`progress${latest?.status === 'rejected' ? ' bad' : ''}`}
-        role="progressbar"
-        aria-label="Workflow progress"
-        aria-valuenow={progress}
-        aria-valuemin={0}
-        aria-valuemax={100}
-      >
-        <span style={{ width: `${progress}%` }} />
       </div>
     </article>
   );
