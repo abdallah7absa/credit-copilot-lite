@@ -959,7 +959,7 @@ details[open] summary {
 
 .assistant {
   display: grid;
-  grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
   gap: 40px;
 }
 
@@ -967,6 +967,8 @@ details[open] summary {
   display: grid;
   gap: 10px;
   align-content: start;
+  /* Let long file names shrink with ellipsis instead of pushing under the chat. */
+  min-width: 0;
 }
 
 .doc-list-head {
@@ -978,6 +980,7 @@ details[open] summary {
 
 .doc-list ul {
   list-style: none;
+  min-width: 0;
   margin: 0;
   padding: 0;
   display: grid;
@@ -985,6 +988,7 @@ details[open] summary {
 }
 
 .doc-item {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1032,6 +1036,7 @@ details[open] summary {
 }
 
 .chat {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1232,12 +1237,9 @@ details[open] summary {
 }
 
 .login-brand-logo {
-  width: 88px;
+  width: 96px;
   height: auto;
   margin-bottom: 12px;
-  padding: 8px;
-  border-radius: 20px;
-  background: rgb(255 255 255 / 92%);
 }
 
 .login-brand .wordmark {
