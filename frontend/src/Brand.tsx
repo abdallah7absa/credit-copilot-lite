@@ -1,14 +1,11 @@
-import { Icon } from './Icon';
-
-export function Brand() {
+/** The bank's logo with the product wordmark. */
+export function Brand({ size = 'normal' }: { size?: 'normal' | 'large' }) {
   return (
-    <div className="brand">
-      <span className="brand-mark">
-        <Icon name="bank" />
-      </span>
+    <div className={`brand ${size}`}>
+      <img src="/logo.png" alt="" className="brand-logo" />
       <div>
-        <strong>Credit Copilot</strong>
-        <small>Delta Commercial Bank · fictional</small>
+        <span className="wordmark">Credit Copilot</span>
+        <small>Delta Commercial Bank</small>
       </div>
     </div>
   );

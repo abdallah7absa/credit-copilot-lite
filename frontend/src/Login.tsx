@@ -1,13 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { api, type Session } from './api';
-import { initials } from './format';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { useAction } from './useAction';
 
-const DEMO_USERS = [
-  ['loan.officer', 'Loan Officer'],
-  ['credit.officer', 'Credit Officer'],
-  ['senior.officer', 'Senior Credit Officer'],
+const DEMO_USERS = ['loan.officer', 'credit.officer', 'senior.officer'];
+
+const FEATURES: [IconName, string][] = [
+  ['assistant', 'A policy assistant that answers only with cited clauses'],
+  ['chart', 'Installment, DBR and eligibility calculated by code'],
+  ['rules', 'Every rule checked against the policy edition in force'],
+  ['shield', 'Four-eyes approval within each officer’s authority'],
 ];
 
 export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
@@ -24,69 +26,79 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
 
   return (
     <div className="login">
-      <form className="card login-card" onSubmit={submit}>
-        <div className="login-head">
-          <span className="login-icon">
-            <Icon name="bank" size={28} />
-          </span>
-          <h1>Sign in</h1>
-          <p className="muted">Credit Copilot · Delta Commercial Bank (fictional)</p>
-        </div>
-        <label className="field">
-          <span>Username</span>
-          <input
-            id="username"
-            type="text"
-            autoComplete="username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            autoFocus
-          />
-        </label>
-        <label className="field">
-          <span>Password</span>
-          <input
-            id="password"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
-        {error && (
-          <p className="notice error" role="alert">
-            {error}
-          </p>
-        )}
-        <button className="btn primary wide" disabled={busy || !username || !password}>
-          {busy && <span className="spinner" aria-hidden />}
-          Sign in
-        </button>
-        <div>
-          <p className="overline">Demo accounts</p>
-          <ul className="list">
-            {DEMO_USERS.map(([name, role]) => (
-              <li key={name}>
-                <button
-                  type="button"
-                  className="list-item"
-                  aria-pressed={username === name}
-                  onClick={() => setUsername(name)}
-                >
-                  <span className="avatar" aria-hidden>
-                    {initials(name)}
-                  </span>
-                  <span className="user-text">
-                    <strong>{name}</strong>
-                    <small>{role}</small>
-                  </span>
-                </button>
+      <aside className="login-brand">
+        <div className="login-brand-inner">
+          <img src="/logo.png" alt="" className="login-brand-logo" />
+          <h1 className="wordmark">Credit Copilot</h1>
+          <p className="tagline">Personal loan underwriting for Delta Commercial Bank</p>
+          <ul className="features">
+            {FEATURES.map(([icon, text]) => (
+              <li key={text}>
+                <span className="feature-icon">
+                  <Icon name={icon} size={18} />
+                </span>
+                {text}
               </li>
             ))}
           </ul>
-          <p className="muted small">Passwords are set in .env. Synthetic data only.</p>
         </div>
-      </form>
+      </aside>
+
+      <section className="login-side">
+        <form className="login-form" onSubmit={submit}>
+          <div className="login-form-brand">
+            <img src="/logo.png" alt="" />
+            <span className="wordmark">Credit Copilot</span>
+          </div>
+          <label className="field">
+            <span>Username</span>
+            <input
+              id="username"
+              type="text"
+              autoComplete="username"
+              placeholder="loan.officer"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              autoFocus
+            />
+          </label>
+          <label className="field">
+            <span>Password</span>
+            <input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+          {error && (
+            <p className="notice error" role="alert">
+              {error}
+            </p>
+          )}
+          <button className="btn primary wide" disabled={busy || !username || !password}>
+            {busy ? <span className="spinner" aria-hidden /> : <Icon name="login" size={18} />}
+            Sign in
+          </button>
+          <hr />
+          <p className="demo-line">
+            Demo accounts:{' '}
+            {DEMO_USERS.map((name, i) => (
+              <span key={name}>
+                <button type="button" className="link strong" onClick={() => setUsername(name)}>
+                  {name}
+                </button>
+                {i < DEMO_USERS.length - 1 && ' · '}
+              </span>
+            ))}
+          </p>
+          <p className="footnote">
+            Passwords are set in .env · Synthetic data · Credit Copilot 2026
+          </p>
+        </form>
+      </section>
     </div>
   );
 }
