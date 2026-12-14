@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, type Application, type Assessment, type Session } from './api';
 import { AssessmentCard } from './AssessmentCard';
 import { money } from './format';
+import { Icon } from './Icon';
 import { useAction } from './useAction';
 
 export function Applications({ session }: { session: Session }) {
@@ -46,7 +47,8 @@ export function Applications({ session }: { session: Session }) {
       <section className="panel">
         <div className="panel-head">
           <h2>Applications ({applications.length})</h2>
-          <label className="btn small primary">
+          <label className="btn tonal small">
+            <Icon name="upload" size={18} />
             Upload PDF
             <input
               type="file"

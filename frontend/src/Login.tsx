@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { api, type Session } from './api';
-import { Brand } from './Brand';
+import { initials } from './format';
+import { Icon } from './Icon';
 import { useAction } from './useAction';
 
 const DEMO_USERS = [
@@ -23,65 +24,66 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
 
   return (
     <div className="login">
-      <form className="panel" onSubmit={submit}>
+      <form className="card login-card" onSubmit={submit}>
         <div className="login-head">
-          <Brand />
-          <h2>Sign in to continue</h2>
-          <p className="muted small">Personal loan underwriting workspace</p>
+          <span className="login-icon">
+            <Icon name="bank" size={28} />
+          </span>
+          <h1>Sign in</h1>
+          <p className="muted">Credit Copilot · Delta Commercial Bank (fictional)</p>
         </div>
-        <div className="panel-body">
-          <label>
-            Username
-            <input
-              id="username"
-              type="text"
-              autoComplete="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              autoFocus
-            />
-          </label>
-          <label>
-            Password
-            <input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
-          {error && (
-            <p className="notice error" role="alert">
-              {error}
-            </p>
-          )}
-          <button className="btn primary" disabled={busy || !username || !password}>
-            {busy && <span className="spinner" aria-hidden />}
-            Sign in
-          </button>
-          <div className="table-wrap">
-            <table className="demo-users">
-              <thead>
-                <tr>
-                  <th>Demo user</th>
-                  <th>Role</th>
-                </tr>
-              </thead>
-              <tbody>
-                {DEMO_USERS.map(([name, role]) => (
-                  <tr key={name}>
-                    <td>
-                      <button type="button" className="link code" onClick={() => setUsername(name)}>
-                        {name}
-                      </button>
-                    </td>
-                    <td>{role}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <label className="field">
+          <span>Username</span>
+          <input
+            id="username"
+            type="text"
+            autoComplete="username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoFocus
+          />
+        </label>
+        <label className="field">
+          <span>Password</span>
+          <input
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </label>
+        {error && (
+          <p className="notice error" role="alert">
+            {error}
+          </p>
+        )}
+        <button className="btn primary wide" disabled={busy || !username || !password}>
+          {busy && <span className="spinner" aria-hidden />}
+          Sign in
+        </button>
+        <div>
+          <p className="overline">Demo accounts</p>
+          <ul className="list">
+            {DEMO_USERS.map(([name, role]) => (
+              <li key={name}>
+                <button
+                  type="button"
+                  className="list-item"
+                  aria-pressed={username === name}
+                  onClick={() => setUsername(name)}
+                >
+                  <span className="avatar" aria-hidden>
+                    {initials(name)}
+                  </span>
+                  <span className="user-text">
+                    <strong>{name}</strong>
+                    <small>{role}</small>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
           <p className="muted small">Passwords are set in .env. Synthetic data only.</p>
         </div>
       </form>

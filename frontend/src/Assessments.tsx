@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, type Assessment, type Session } from './api';
 import { AssessmentCard } from './AssessmentCard';
 import { roleLabel } from './format';
+import { Icon } from './Icon';
 import { useAction } from './useAction';
 
 const FILTERS = {
@@ -32,6 +33,7 @@ export function Assessments({ session }: { session: Session }) {
           <div className="filter" role="group" aria-label="Filter">
             {(Object.keys(FILTERS) as Filter[]).map((key) => (
               <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>
+                {filter === key && <Icon name="check" size={18} />}
                 {FILTERS[key].label}
                 {assessments && ` (${assessments.filter(FILTERS[key].test).length})`}
               </button>
@@ -96,7 +98,7 @@ function Decide({
     a.approvalRequiredFrom === 'senior_credit_officer' && session.role === 'credit_officer';
 
   return (
-    <div className="stack" style={{ borderTop: '1px solid var(--border)', paddingTop: '0.9rem' }}>
+    <div className="stack decide">
       {ownWork && (
         <p className="notice info">Prepared by you. Another officer must approve (PM-3).</p>
       )}

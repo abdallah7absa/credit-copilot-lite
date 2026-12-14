@@ -7,6 +7,7 @@ import {
   type Session,
 } from './api';
 import { Badge } from './format';
+import { Icon } from './Icon';
 import { useAction } from './useAction';
 
 const EXAMPLES = [
@@ -46,7 +47,8 @@ export function Ask({ session }: { session: Session }) {
           <span className="muted small">Answers cite the policy documents</span>
         </div>
         <div className="panel-body">
-          <form className="ask-form" onSubmit={submit}>
+          <form className="search-bar" onSubmit={submit}>
+            <Icon name="search" size={22} />
             <input
               type="text"
               aria-label="Question"
@@ -64,7 +66,7 @@ export function Ask({ session }: { session: Session }) {
             {EXAMPLES.map((example) => (
               <button
                 key={example}
-                className="link"
+                className="chip"
                 disabled={asking.busy}
                 onClick={() => ask(example)}
               >
@@ -146,8 +148,8 @@ function PolicyDocuments({ session }: { session: Session }) {
       <div className="panel-head">
         <h2>Policy documents ({documents.length})</h2>
         {session.role !== 'loan_officer' && (
-          <button className="btn small" onClick={() => void ingest()} disabled={busy}>
-            {busy && <span className="spinner" aria-hidden />}
+          <button className="btn tonal small" onClick={() => void ingest()} disabled={busy}>
+            {busy ? <span className="spinner" aria-hidden /> : <Icon name="refresh" size={18} />}
             Re-ingest
           </button>
         )}

@@ -12,6 +12,13 @@ export const ROLE_LABELS: Record<Session['role'], string> = {
 
 export const roleLabel = (role: string) => ROLE_LABELS[role as Session['role']] ?? role;
 
+/** loan.officer -> LO, for avatars. */
+export const initials = (username: string) =>
+  username
+    .split('.')
+    .map((part) => part[0]?.toUpperCase())
+    .join('');
+
 export type Tone = 'ok' | 'bad' | 'warn' | 'info' | 'neutral';
 
 export function Badge({ tone, children }: { tone: Tone; children: React.ReactNode }) {
