@@ -23,14 +23,11 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
 
   return (
     <div className="login">
-      <header className="app-header">
-        <div className="inner">
-          <Brand />
-        </div>
-      </header>
       <form className="panel" onSubmit={submit}>
-        <div className="panel-head">
-          <h2>Sign in</h2>
+        <div className="login-head">
+          <Brand />
+          <h2>Sign in to continue</h2>
+          <p className="muted small">Personal loan underwriting workspace</p>
         </div>
         <div className="panel-body">
           <label>
@@ -63,26 +60,28 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
             {busy && <span className="spinner" aria-hidden />}
             Sign in
           </button>
-          <table className="demo-users">
-            <thead>
-              <tr>
-                <th>Demo user</th>
-                <th>Role</th>
-              </tr>
-            </thead>
-            <tbody>
-              {DEMO_USERS.map(([name, role]) => (
-                <tr key={name}>
-                  <td>
-                    <button type="button" className="link code" onClick={() => setUsername(name)}>
-                      {name}
-                    </button>
-                  </td>
-                  <td>{role}</td>
+          <div className="table-wrap">
+            <table className="demo-users">
+              <thead>
+                <tr>
+                  <th>Demo user</th>
+                  <th>Role</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {DEMO_USERS.map(([name, role]) => (
+                  <tr key={name}>
+                    <td>
+                      <button type="button" className="link code" onClick={() => setUsername(name)}>
+                        {name}
+                      </button>
+                    </td>
+                    <td>{role}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <p className="muted small">Passwords are set in .env. Synthetic data only.</p>
         </div>
       </form>

@@ -59,15 +59,17 @@ export function Ask({ session }: { session: Session }) {
               Search
             </button>
           </form>
-          <div className="row small">
-            <span className="muted">Examples:</span>
-            {EXAMPLES.map((example, i) => (
-              <span key={example}>
-                <button className="link" disabled={asking.busy} onClick={() => ask(example)}>
-                  {example}
-                </button>
-                {i < EXAMPLES.length - 1 && <span className="muted"> ·</span>}
-              </span>
+          <div className="examples">
+            <span className="muted small">Examples</span>
+            {EXAMPLES.map((example) => (
+              <button
+                key={example}
+                className="link"
+                disabled={asking.busy}
+                onClick={() => ask(example)}
+              >
+                {example}
+              </button>
             ))}
           </div>
           {asking.error && (
@@ -96,24 +98,26 @@ function AnswerView({ question, answer }: { question: string; answer: Answer }) 
       ) : (
         <>
           <p className="answer">{answer.answer}</p>
-          <table>
-            <thead>
-              <tr>
-                <th>Source</th>
-                <th>Clause</th>
-                <th className="num">Page</th>
-              </tr>
-            </thead>
-            <tbody>
-              {answer.citations.map((c) => (
-                <tr key={c.chunkId}>
-                  <td className="code">{c.documentCode}</td>
-                  <td className="code">{c.clause}</td>
-                  <td className="num">{c.page}</td>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Source</th>
+                  <th>Clause</th>
+                  <th className="num">Page</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {answer.citations.map((c) => (
+                  <tr key={c.chunkId}>
+                    <td className="code">{c.documentCode}</td>
+                    <td className="code">{c.clause}</td>
+                    <td className="num">{c.page}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </div>

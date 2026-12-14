@@ -147,7 +147,9 @@ function RuleTable({ rules }: { rules: Rule[] }) {
             <tr key={r.rule}>
               <td>{r.rule}</td>
               <td>
-                <Badge tone={RESULTS[r.result] ?? 'neutral'}>{r.result}</Badge>
+                <Badge tone={RESULTS[r.result] ?? 'neutral'}>
+                  {r.result.charAt(0).toUpperCase() + r.result.slice(1)}
+                </Badge>
               </td>
               <td>{readable(r.actual)}</td>
               <td className="muted">{readable(r.limit)}</td>
