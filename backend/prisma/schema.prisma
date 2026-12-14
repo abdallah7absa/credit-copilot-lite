@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  username     String @id
+  passwordHash String
+  role         String
+}
+
+// Trusted knowledge base: policy documents only.
+model Document {
+  code          String   @id
+  fileName      String   @unique
+  type          String
+  effectiveFrom String
+  effectiveTo   String?
+  contentHash   String
+  ingestedAt    DateTime @default(now())
+  chunks        Chunk[]
+}
+
+model Chunk {
+  id           String   @id
+  documentCode String
+  document     Document @relation(fields: [documentCode], references: [code], onDelete: Cascade)
+  clauseId     String
+  title        String
+  page         Int
+  text         String
+}
+
+// Untrusted customer input. A separate table that is never embedded or searched.
+model Application {
+  id          String       @id
+  packText    String
+  submittedBy String
+  createdAt   DateTime     @default(now())
+  assessments Assessment[]
+}
+
+model Assessment {
+  id                String      @id @default(uuid())
+  applicationId     String
+  application       Application @relation(fields: [applicationId], references: [id])
+  requestId         String
+  status            String
+  recommendation    String
+  recommendedAmount Int?
+  policyEdition     String?
+  referralReason    String?
+  memo              String
+  calculation       Json?
+  rules             Json
+  steps             Json
+  chunkIds          Json
+  removedAttributes Json
+  tokens            Int
+  preparedBy        String
+  createdAt         DateTime    @default(now())
+  decidedBy         String?
+  decidedAt         DateTime?
+  decisionComment   String?
+  decisionClause    String?
+  issuedAt          DateTime?
+}
