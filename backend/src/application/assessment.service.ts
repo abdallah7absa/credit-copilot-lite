@@ -40,6 +40,19 @@ export const extractionSchema = z.object({
 
 const memoSchema = z.object({ memo: z.string().min(1) });
 
+/** What each memo placeholder means, so the model cannot put a figure in the wrong place. */
+const PLACEHOLDER_MEANINGS: Record<string, string> = {
+  requestedAmount: 'the amount the applicant requested, in EGP',
+  tenorMonths: 'the requested tenor, in months',
+  recommendation: 'the recommendation',
+  recommendedAmount: 'the amount recommended, in EGP',
+  installment: 'the monthly installment of the requested amount, in EGP',
+  debtBurdenRatio: "the applicant's debt burden ratio with the requested loan",
+  maxDebtBurdenRatio: 'the maximum debt burden ratio the policy allows',
+  maximumEligibleAmount: 'the largest amount the applicant can afford, in EGP',
+  annualRate: 'the annual interest rate',
+};
+
 /** Everything collected while the pipeline runs, so a failure still leaves a record. */
 interface Run {
   steps: string[];
@@ -262,7 +275,8 @@ export class AssessmentService {
     // The model is told which rules passed, but is given no figures at all.
     const input = [
       `Recommendation: ${values.recommendation}`,
-      `Placeholders: ${Object.keys(values).join(', ')}`,
+      'Placeholders:',
+      ...Object.keys(values).map((name) => `- {{${name}}}: ${PLACEHOLDER_MEANINGS[name]}`),
       'Rules:',
       ...outcome.rules.map((r) => `- ${r.rule}: ${r.result} (clause ${r.citation.clause})`),
     ].join('\n');

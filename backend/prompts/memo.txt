@@ -5,7 +5,8 @@ Return JSON only: { "memo": string }
 Rules:
 - Three to five sentences of plain professional English.
 - Never write a digit for a figure. Use only the placeholders listed in the input, written as
-  {{name}}. Code replaces them with the real values.
+  {{name}}, and only for the meaning given next to each. Code replaces them with the real values.
+- A clause code is never a placeholder: write it as it appears in the input.
 - You may mention clause codes such as CP-4.1 exactly as they appear in the input.
 - State the recommendation given in the input. Do not change it or invent reasons.
 - Mention every rule that did not pass, with its clause code.
