@@ -1,20 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Assessment } from './api';
+import { RECOMMENDATIONS, STATUSES } from './Cards';
 import { Badge, money, percent, roleLabel, type Tone } from './format';
-
-const RECOMMENDATIONS: Record<string, { label: string; tone: Tone }> = {
-  approve: { label: 'Approve', tone: 'ok' },
-  counter_offer: { label: 'Counter-offer', tone: 'info' },
-  decline: { label: 'Decline', tone: 'bad' },
-  refer: { label: 'Refer', tone: 'warn' },
-};
-
-const STATUSES: Record<Assessment['status'], { label: string; tone: Tone }> = {
-  pending_approval: { label: 'Pending', tone: 'neutral' },
-  approved: { label: 'Approved', tone: 'ok' },
-  rejected: { label: 'Rejected', tone: 'bad' },
-  issued: { label: 'Issued', tone: 'ok' },
-};
 
 const RESULTS: Record<string, Tone> = { pass: 'ok', fail: 'bad', refer: 'warn' };
 

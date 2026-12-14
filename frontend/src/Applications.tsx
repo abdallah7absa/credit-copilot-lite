@@ -1,21 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, type Application, type Assessment, type Session } from './api';
 import { AssessmentCard } from './AssessmentCard';
-import { money } from './format';
+import { ApplicationCard, latestByApplication, SectionHeader } from './Cards';
 import { Icon } from './Icon';
 import { useAction } from './useAction';
 
-export function Applications({ session }: { session: Session }) {
+export function Applications({
+  session,
+  result,
+  setResult,
+}: {
+  session: Session;
+  result?: Assessment;
+  setResult: (assessment?: Assessment) => void;
+}) {
   const [applications, setApplications] = useState<Application[]>([]);
+  const [assessments, setAssessments] = useState<Assessment[]>([]);
   const [assessingId, setAssessingId] = useState<string>();
-  const [result, setResult] = useState<Assessment>();
   const [notice, setNotice] = useState('');
   const resultRef = useRef<HTMLDivElement>(null);
   const { busy, error, run } = useAction();
 
   useEffect(() => {
     void api<Application[]>('applications', session).then(setApplications);
-  }, [session]);
+    void api<Assessment[]>('assessments', session).then(setAssessments);
+  }, [session, result]);
 
   useEffect(() => {
     if (result) resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -42,12 +51,13 @@ export function Applications({ session }: { session: Session }) {
       }
     });
 
+  const latest = latestByApplication(assessments);
+
   return (
     <>
-      <section className="panel">
-        <div className="panel-head">
-          <h2>Applications ({applications.length})</h2>
-          <label className="btn tonal small">
+      <section>
+        <SectionHeader title={`Applications (${applications.length})`}>
+          <label className="btn tonal">
             <Icon name="upload" size={18} />
             Upload PDF
             <input
@@ -62,8 +72,8 @@ export function Applications({ session }: { session: Session }) {
               }}
             />
           </label>
-        </div>
-        <div className="panel-body">
+        </SectionHeader>
+        <div className="stack">
           {error && (
             <p className="notice error" role="alert">
               {error}
@@ -73,47 +83,30 @@ export function Applications({ session }: { session: Session }) {
           {applications.length === 0 ? (
             <p className="empty">No applications.</p>
           ) : (
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Reference</th>
-                    <th>Received</th>
-                    <th className="num">Amount (EGP)</th>
-                    <th className="num">Tenor (months)</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {applications.map((a) => (
-                    <tr key={a.id}>
-                      <td className="code">{a.id}</td>
-                      <td>{a.applicationDate}</td>
-                      <td className="num">{money(a.requestedAmount)}</td>
-                      <td className="num">{a.tenorMonths}</td>
-                      <td style={{ textAlign: 'right' }}>
-                        <button
-                          className="btn small"
-                          onClick={() => void assess(a.id)}
-                          disabled={busy}
-                        >
-                          {assessingId === a.id && <span className="spinner" aria-hidden />}
-                          {assessingId === a.id ? 'Assessing' : 'Assess'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="tiles">
+              {applications.map((a) => (
+                <ApplicationCard
+                  key={a.id}
+                  application={a}
+                  latest={latest.get(a.id)}
+                  assessing={assessingId === a.id}
+                  disabled={busy}
+                  onAssess={() => void assess(a.id)}
+                />
+              ))}
             </div>
           )}
         </div>
       </section>
       <div ref={resultRef}>
         {result && (
-          <AssessmentCard assessment={result}>
-            <p className="muted small">Saved for approval. See Decisions.</p>
-          </AssessmentCard>
+          <>
+            <hr className="divider" />
+            <SectionHeader title="Assessment result" />
+            <AssessmentCard assessment={result}>
+              <p className="muted small">Saved for approval. See Decisions.</p>
+            </AssessmentCard>
+          </>
         )}
       </div>
     </>

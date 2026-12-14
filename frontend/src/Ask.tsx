@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   api,
   type Answer,
@@ -19,109 +19,144 @@ const EXAMPLES = [
 
 const today = new Date().toISOString().slice(0, 10);
 
-export function Ask({ session }: { session: Session }) {
-  const [question, setQuestion] = useState('');
-  const [asked, setAsked] = useState('');
-  const [answer, setAnswer] = useState<Answer>();
-  const asking = useAction();
+export interface ChatMessage {
+  id: number;
+  question: string;
+  answer?: Answer;
+  error?: string;
+}
 
-  function ask(text: string) {
-    setQuestion(text);
-    void asking.run(async () => {
-      setAnswer(undefined);
-      setAsked(text);
-      setAnswer(await api('ask', session, { question: text }));
-    });
+/** The chat history is kept by the parent so it survives switching pages. */
+export function Ask({
+  session,
+  chat,
+  setChat,
+}: {
+  session: Session;
+  chat: ChatMessage[];
+  setChat: (update: (chat: ChatMessage[]) => ChatMessage[]) => void;
+}) {
+  const [question, setQuestion] = useState('');
+  const [busy, setBusy] = useState(false);
+  const messages = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    messages.current?.scrollTo({ top: messages.current.scrollHeight, behavior: 'smooth' });
+  }, [chat]);
+
+  async function ask(text: string) {
+    if (busy || text.length < 3) return;
+    const id = Date.now();
+    setQuestion('');
+    setBusy(true);
+    setChat((c) => [...c, { id, question: text }]);
+    const update = (patch: Partial<ChatMessage>) =>
+      setChat((c) => c.map((m) => (m.id === id ? { ...m, ...patch } : m)));
+    try {
+      update({ answer: await api<Answer>('ask', session, { question: text }) });
+    } catch (error) {
+      update({ error: (error as Error).message });
+    } finally {
+      setBusy(false);
+    }
   }
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    ask(question.trim());
+    void ask(question.trim());
   }
 
   return (
-    <>
-      <section className="panel">
-        <div className="panel-head">
-          <h2>Policy question</h2>
-          <span className="muted small">Answers cite the policy documents</span>
-        </div>
-        <div className="panel-body">
-          <form className="search-bar" onSubmit={submit}>
-            <Icon name="search" size={22} />
-            <input
-              type="text"
-              aria-label="Question"
-              placeholder="e.g. What is the minimum net monthly income?"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-            />
-            <button className="btn primary" disabled={asking.busy || question.trim().length < 3}>
-              {asking.busy && <span className="spinner" aria-hidden />}
-              Search
-            </button>
-          </form>
-          <div className="examples">
-            <span className="muted small">Examples</span>
-            {EXAMPLES.map((example) => (
-              <button
-                key={example}
-                className="chip"
-                disabled={asking.busy}
-                onClick={() => ask(example)}
-              >
-                {example}
-              </button>
-            ))}
-          </div>
-          {asking.error && (
-            <p className="notice error" role="alert">
-              {asking.error}
+    <div className="assistant">
+      <PolicyDocuments session={session} />
+      <section className="chat">
+        <header className="chat-head">
+          <Icon name="assistant" size={22} />
+          <h2>Policy assistant</h2>
+        </header>
+        <div className="messages" ref={messages} aria-live="polite">
+          {chat.length === 0 && (
+            <p className="chat-empty">
+              Ask a question about the credit policy. Answers come only from the policy documents,
+              with the clause they are based on.
             </p>
           )}
-          {asking.busy && <p className="muted small">Searching…</p>}
-          {answer && <AnswerView question={asked} answer={answer} />}
+          {chat.map((m) => (
+            <Fragment key={m.id}>
+              <div className="bubble-row out">
+                <p className="bubble out">{m.question}</p>
+              </div>
+              <div className="bubble-row in">
+                <span className="avatar small" aria-hidden>
+                  <Icon name="assistant" size={18} />
+                </span>
+                {m.answer ? (
+                  <AnswerBubble answer={m.answer} />
+                ) : m.error ? (
+                  <p className="bubble in error">{m.error}</p>
+                ) : (
+                  <p className="bubble in typing" aria-label="Searching">
+                    <span />
+                    <span />
+                    <span />
+                  </p>
+                )}
+              </div>
+            </Fragment>
+          ))}
         </div>
+        <div className="suggestions">
+          {EXAMPLES.map((example) => (
+            <button
+              key={example}
+              className="chip"
+              disabled={busy}
+              onClick={() => void ask(example)}
+            >
+              {example}
+            </button>
+          ))}
+        </div>
+        <form className="composer" onSubmit={submit}>
+          <input
+            type="text"
+            aria-label="Question"
+            placeholder="Ask about the credit policy…"
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+          />
+          <button
+            className="icon-btn filled"
+            aria-label="Send"
+            disabled={busy || question.trim().length < 3}
+          >
+            <Icon name="send" />
+          </button>
+        </form>
       </section>
-      <PolicyDocuments session={session} />
-    </>
+    </div>
   );
 }
 
-function AnswerView({ question, answer }: { question: string; answer: Answer }) {
+function AnswerBubble({ answer }: { answer: Answer }) {
+  if (answer.reason) {
+    return (
+      <div className="bubble in warn">
+        <p>No answer in the policy documents. Refer the question to a credit officer.</p>
+        <span className="code small">{answer.reason}</span>
+      </div>
+    );
+  }
   return (
-    <div className="stack" aria-live="polite">
-      <p className="muted small">Q: {question}</p>
-      {answer.reason ? (
-        <p className="notice warn">
-          No answer in the policy documents. Refer the question to a credit officer.{' '}
-          <span className="code">[{answer.reason}]</span>
-        </p>
-      ) : (
-        <>
-          <p className="answer">{answer.answer}</p>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Source</th>
-                  <th>Clause</th>
-                  <th className="num">Page</th>
-                </tr>
-              </thead>
-              <tbody>
-                {answer.citations.map((c) => (
-                  <tr key={c.chunkId}>
-                    <td className="code">{c.documentCode}</td>
-                    <td className="code">{c.clause}</td>
-                    <td className="num">{c.page}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
+    <div className="bubble in">
+      <p>{answer.answer}</p>
+      <div className="citations">
+        {answer.citations.map((c) => (
+          <span key={c.chunkId} className="cite">
+            {c.documentCode} · {c.clause} · p. {c.page}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
@@ -144,58 +179,44 @@ function PolicyDocuments({ session }: { session: Session }) {
   const failed = reports.filter((r) => r.status === 'failed');
 
   return (
-    <section className="panel">
-      <div className="panel-head">
-        <h2>Policy documents ({documents.length})</h2>
+    <aside className="doc-list">
+      <div className="doc-list-head">
+        <span className="overline">Policy documents ({documents.length})</span>
         {session.role !== 'loan_officer' && (
-          <button className="btn tonal small" onClick={() => void ingest()} disabled={busy}>
+          <button className="btn text small" onClick={() => void ingest()} disabled={busy}>
             {busy ? <span className="spinner" aria-hidden /> : <Icon name="refresh" size={18} />}
             Re-ingest
           </button>
         )}
       </div>
-      <div className="panel-body">
-        {error && <p className="notice error">{error}</p>}
-        {reports.length > 0 && (
-          <p className={`notice ${failed.length ? 'error' : 'info'}`}>
-            Ingestion: {reports.length - failed.length}/{reports.length} succeeded,{' '}
-            {reports.filter((r) => r.status === 'unchanged').length} unchanged.
-            {failed.map((r) => ` ${r.fileName}: ${r.error}.`)}
-          </p>
-        )}
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Code</th>
-                <th>File</th>
-                <th>Effective from</th>
-                <th>Effective to</th>
-                <th>Status</th>
-                <th className="num">Chunks</th>
-              </tr>
-            </thead>
-            <tbody>
-              {documents.map((d) => (
-                <tr key={d.code}>
-                  <td className="code">{d.code}</td>
-                  <td>{d.fileName}</td>
-                  <td>{d.effectiveFrom}</td>
-                  <td>{d.effectiveTo ?? '—'}</td>
-                  <td>
-                    {d.effectiveTo && d.effectiveTo < today ? (
-                      <Badge tone="neutral">Superseded</Badge>
-                    ) : (
-                      <Badge tone="ok">In force</Badge>
-                    )}
-                  </td>
-                  <td className="num">{d.chunkCount}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
+      {error && <p className="notice error">{error}</p>}
+      {reports.length > 0 && (
+        <p className={`notice ${failed.length ? 'error' : 'info'}`}>
+          {reports.length - failed.length}/{reports.length} succeeded,{' '}
+          {reports.filter((r) => r.status === 'unchanged').length} unchanged.
+          {failed.map((r) => ` ${r.fileName}: ${r.error}.`)}
+        </p>
+      )}
+      <ul>
+        {documents.map((d) => (
+          <li key={d.code} className="doc-item">
+            <span className="avatar small" aria-hidden>
+              <Icon name="document" size={18} />
+            </span>
+            <span className="doc-text">
+              <strong>{d.fileName}</strong>
+              <small>
+                {d.code} · {d.effectiveFrom} → {d.effectiveTo ?? 'now'} · {d.chunkCount} chunks
+              </small>
+            </span>
+            {d.effectiveTo && d.effectiveTo < today ? (
+              <Badge tone="neutral">Superseded</Badge>
+            ) : (
+              <Badge tone="ok">In force</Badge>
+            )}
+          </li>
+        ))}
+      </ul>
+    </aside>
   );
 }

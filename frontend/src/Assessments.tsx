@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, type Assessment, type Session } from './api';
 import { AssessmentCard } from './AssessmentCard';
+import { SectionHeader } from './Cards';
 import { roleLabel } from './format';
 import { Icon } from './Icon';
 import { useAction } from './useAction';
@@ -27,9 +28,8 @@ export function Assessments({ session }: { session: Session }) {
 
   return (
     <>
-      <section className="panel">
-        <div className="panel-head">
-          <h2>Decisions</h2>
+      <section>
+        <SectionHeader title="Decisions">
           <div className="filter" role="group" aria-label="Filter">
             {(Object.keys(FILTERS) as Filter[]).map((key) => (
               <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>
@@ -39,15 +39,13 @@ export function Assessments({ session }: { session: Session }) {
               </button>
             ))}
           </div>
-        </div>
+        </SectionHeader>
         {session.role === 'loan_officer' && (
-          <div className="panel-body">
-            <p className="muted small">Read only. Approval requires a credit officer.</p>
-          </div>
+          <p className="notice info">Read only. Approval requires a credit officer.</p>
         )}
       </section>
-      {!assessments && <p className="panel empty">Loading…</p>}
-      {assessments && shown.length === 0 && <p className="panel empty">No assessments.</p>}
+      {!assessments && <p className="empty">Loading…</p>}
+      {assessments && shown.length === 0 && <p className="empty">No assessments.</p>}
       {shown.map((a) => (
         <AssessmentCard key={a.id} assessment={a}>
           {session.role !== 'loan_officer' && (
