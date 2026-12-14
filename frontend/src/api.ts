@@ -57,8 +57,12 @@ export interface Assessment {
     citation: { documentCode: string; clause: string };
   }[];
   removedAttributes: string[];
+  preparedBy: string;
+  createdAt: string;
   decidedBy: string | null;
+  decidedAt: string | null;
   decisionComment: string | null;
+  decisionClause: string | null;
 }
 
 export async function api<T>(path: string, session?: Session, body?: unknown, method?: string) {
