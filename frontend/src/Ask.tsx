@@ -142,7 +142,8 @@ function AnswerBubble({ answer }: { answer: Answer }) {
   if (answer.reason) {
     return (
       <div className="bubble in warn">
-        <p>No answer in the policy documents. Refer the question to a credit officer.</p>
+        <p>{answer.answer}</p>
+        <p>Please refer the question to a credit officer.</p>
         <span className="code small">{answer.reason}</span>
       </div>
     );
