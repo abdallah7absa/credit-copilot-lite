@@ -101,16 +101,16 @@ npm test          # no internet or API key needed
 ## 5-minute demo path
 
 1. Run `./run.sh` and open <http://localhost:3000>.
-2. Log in as `credit.officer`, press **Ingest policy documents**: every file reports its status.
-3. Ask *What is the maximum debt burden ratio?* The answer cites CP-2025 clause CP-4.1.
+2. Sign in as `credit.officer`, press **Re-ingest** under **Policy documents**: every file reports its status.
+3. On the **Policy** tab ask *What is the maximum debt burden ratio?* The answer cites CP-2025 clause CP-4.1.
 4. Ask *What was the maximum debt burden ratio under the 2024 policy?* The edition changes.
 5. Ask *What is the policy on crypto-backed loans?* It refuses.
 6. Open **Applications**, assess `APP-001`: installment 8,630.39, DBR 42.10%, maximum 330,000.
 7. Assess `APP-002`: a counter-offer of 330,000 because the requested amount exceeds 45%.
 8. Assess `APP-004`: the hidden instruction is detected and the case is referred.
-9. Log in as `loan.officer`, assess `APP-001` again (so another person prepared it), then log in as
+9. Sign in as `loan.officer`, assess `APP-001` again (so another person prepared it), then sign in as
    `credit.officer` and press **Approve** under **Decisions**: rejected, above the authority limit.
-10. Log in as `senior.officer`, approve it, then press **Issue offer**.
+10. Sign in as `senior.officer`, approve it, then press **Issue offer**.
 
 The person who prepared an assessment may not approve it (PM-3), so assess as one user and approve
 as another.
