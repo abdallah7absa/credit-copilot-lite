@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { api, type Session } from './api';
+import { Brand } from './Brand';
 import { useAction } from './useAction';
 
 const DEMO_USERS = [
-  { username: 'loan.officer', role: 'Loan Officer', can: 'asks and assesses' },
-  { username: 'credit.officer', role: 'Credit Officer', can: 'approves standard cases' },
-  { username: 'senior.officer', role: 'Senior Credit Officer', can: 'larger and referred cases' },
+  ['loan.officer', 'Loan Officer'],
+  ['credit.officer', 'Credit Officer'],
+  ['senior.officer', 'Senior Credit Officer'],
 ];
 
 export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
@@ -22,58 +23,67 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
 
   return (
     <div className="login">
-      <form className="card" onSubmit={submit}>
-        <div className="stack">
-          <h1 className="brand">
-            Credit <span>Copilot</span> Lite
-          </h1>
-          <p className="muted small">Personal loan underwriting assistant · synthetic data only</p>
+      <header className="app-header">
+        <div className="inner">
+          <Brand />
         </div>
-        <label>
-          Username
-          <input
-            id="username"
-            type="text"
-            autoComplete="username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            autoFocus
-          />
-        </label>
-        <label>
-          Password
-          <input
-            id="password"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
-        {error && (
-          <p className="banner error" role="alert">
-            {error}
-          </p>
-        )}
-        <button className="btn primary" disabled={busy || !username || !password}>
-          {busy && <span className="spinner" aria-hidden />}
-          Log in
-        </button>
-        <div className="demo-users">
-          <p className="muted small">Demo accounts (passwords are in .env):</p>
-          {DEMO_USERS.map((user) => (
-            <button
-              key={user.username}
-              type="button"
-              className="demo-user"
-              onClick={() => setUsername(user.username)}
-            >
-              <strong>{user.username}</strong>
-              <span className="muted">
-                {user.role} · {user.can}
-              </span>
-            </button>
-          ))}
+      </header>
+      <form className="panel" onSubmit={submit}>
+        <div className="panel-head">
+          <h2>Sign in</h2>
+        </div>
+        <div className="panel-body">
+          <label>
+            Username
+            <input
+              id="username"
+              type="text"
+              autoComplete="username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              autoFocus
+            />
+          </label>
+          <label>
+            Password
+            <input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+          {error && (
+            <p className="notice error" role="alert">
+              {error}
+            </p>
+          )}
+          <button className="btn primary" disabled={busy || !username || !password}>
+            {busy && <span className="spinner" aria-hidden />}
+            Sign in
+          </button>
+          <table className="demo-users">
+            <thead>
+              <tr>
+                <th>Demo user</th>
+                <th>Role</th>
+              </tr>
+            </thead>
+            <tbody>
+              {DEMO_USERS.map(([name, role]) => (
+                <tr key={name}>
+                  <td>
+                    <button type="button" className="link code" onClick={() => setUsername(name)}>
+                      {name}
+                    </button>
+                  </td>
+                  <td>{role}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted small">Passwords are set in .env. Synthetic data only.</p>
         </div>
       </form>
     </div>
