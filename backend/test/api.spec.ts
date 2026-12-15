@@ -1,4 +1,5 @@
-import { call, login, seed, startTestApp, type TestApp } from './helpers/test-app.js';
+import { AuthService } from '../src/application/auth.service.js';
+import { call, login, PASSWORD, seed, startTestApp, type TestApp } from './helpers/test-app.js';
 
 let testApp: TestApp;
 let loan: string;
@@ -72,5 +73,51 @@ describe('access and approval over HTTP', () => {
       body: form,
     });
     expect(response.status).toBe(400);
+  });
+});
+
+describe('sign-in security', () => {
+  const signIn = (username: string, password: string) =>
+    call(testApp, 'auth/login', { body: { username, password } });
+
+  it('gives the same answer for an unknown user and a wrong password', async () => {
+    const unknown = await signIn('nobody.here', 'whatever-password');
+    const wrong = await signIn('loan.officer', 'not-the-password');
+    expect(unknown.status).toBe(401);
+    expect(wrong.status).toBe(401);
+    expect(unknown.body.message).toBe(wrong.body.message);
+  });
+
+  it('locks a username after five failures, even for the right password', async () => {
+    await testApp.app.get(AuthService).saveUser('locked.user', PASSWORD, 'loan_officer');
+    for (let i = 0; i < 5; i++) {
+      expect((await signIn('locked.user', 'wrong-password')).status).toBe(401);
+    }
+    const locked = await signIn('locked.user', PASSWORD);
+    expect(locked.status).toBe(429);
+    expect(locked.body.error).toBe('too_many_login_attempts');
+    expect(locked.body.token).toBeUndefined();
+
+    // Other accounts are not affected.
+    expect((await signIn('loan.officer', PASSWORD)).status).toBe(201);
+  });
+
+  it('refuses a username with characters that could forge a log line', async () => {
+    expect((await signIn('loan.officer\nfake entry', PASSWORD)).status).toBe(400);
+  });
+
+  it('refuses a token whose header picks another algorithm', async () => {
+    const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const forged = `${part({ alg: 'none', typ: 'JWT' })}.${part({
+      username: 'intruder',
+      role: 'senior_credit_officer',
+    })}.`;
+    expect((await call(testApp, 'documents', { token: forged })).status).toBe(401);
+  });
+
+  it('tells browsers not to store answers or frame the app', async () => {
+    const response = await fetch(`${testApp.url}/api/documents`);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('x-frame-options')).toBe('DENY');
   });
 });

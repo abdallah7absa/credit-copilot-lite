@@ -23,6 +23,11 @@ export async function createApp(config: Config, llm?: LlmProvider, { quiet = fal
     req.requestId = requestId;
     res.setHeader('x-request-id', requestId);
     res.setHeader('x-content-type-options', 'nosniff');
+    // The app may not be shown inside another site's frame (clickjacking on the sign-in form).
+    res.setHeader('x-frame-options', 'DENY');
+    res.setHeader('referrer-policy', 'no-referrer');
+    // API answers carry tokens and customer data: browsers and proxies must not keep them.
+    if (req.path.startsWith('/api/')) res.setHeader('cache-control', 'no-store');
     res.on('finish', () => logger.log(`${requestId} ${req.method} ${req.path} ${res.statusCode}`));
     next();
   });

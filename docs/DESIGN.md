@@ -91,6 +91,23 @@ identical.
 
 No domain or pipeline code changes.
 
+## Sign-in
+
+- Passwords are stored as scrypt hashes with a random salt and compared in constant time.
+- An unknown username costs the same scrypt run as a wrong password, and both get the same
+  message, so neither the answer nor its timing reveals which usernames exist.
+- After 5 failed attempts in 15 minutes a username is locked for 15 minutes, even for the right
+  password (HTTP 429). Unknown usernames are counted the same way. The counter is in memory: a
+  restart clears it, which is acceptable for one server. The trade-off is that someone can lock
+  an officer out for 15 minutes on purpose; a bank would add per-network limits and an unlock
+  by an administrator.
+- Usernames may contain only letters, digits, dots, dashes and underscores, so a failed attempt
+  can be logged without forging a log line. Passwords are never logged.
+- Tokens are signed and verified with HS256 only and expire after 8 hours. The browser keeps
+  the token in memory, not in storage that a script could read.
+- Every response has `x-frame-options: DENY`, `referrer-policy: no-referrer` and
+  `x-content-type-options: nosniff`; API responses also have `cache-control: no-store`.
+
 ## Choices where the brief was unclear
 
 | Question | Choice |
@@ -107,7 +124,7 @@ No domain or pipeline code changes.
 
 - Hybrid search, re-ranking, agents, streaming, a second product and offer letters.
 - The Head of Consumer Credit role: no pack needs it.
-- Refresh tokens and login rate limiting.
+- Refresh tokens.
 - Self-registration: the three accounts are seeded. In a bank, roles are given by an administrator;
   letting users pick a role would bypass the authority limits and the four-eyes rule.
 - OCR and Arabic.
@@ -116,5 +133,5 @@ No domain or pipeline code changes.
 
 - Calibrate the relevance threshold on a larger question set.
 - Let an officer review and approve the extracted policy limits as data.
-- Login rate limiting and an audit table of every decision change.
+- An audit table of every decision change, and a sign-in lock kept in the database.
 - Browser tests for the UI.

@@ -9,6 +9,8 @@ const derive = promisify(scrypt) as (
   length: number,
 ) => Promise<Buffer>;
 const KEY_LENGTH = 64;
+const DUMMY_SALT = randomBytes(16).toString('hex');
+const DUMMY_HASH = randomBytes(KEY_LENGTH).toString('hex');
 
 export class AuthService {
   constructor(private readonly prisma: PrismaService) {}
@@ -26,12 +28,12 @@ export class AuthService {
 
   async checkPassword(username: string, password: string) {
     const user = await this.prisma.user.findUnique({ where: { username } });
-    if (!user) return null;
-    const [salt, hash] = user.passwordHash.split(':');
-    const matches = timingSafeEqual(
-      await derive(password, salt, KEY_LENGTH),
-      Buffer.from(hash, 'hex'),
-    );
-    return matches ? { username, role: user.role as Role } : null;
+    // An unknown username still costs one scrypt run, so the response time does not reveal
+    // which usernames exist.
+    const [salt, hash] = user ? user.passwordHash.split(':') : [DUMMY_SALT, DUMMY_HASH];
+    const expected = Buffer.from(hash, 'hex');
+    const actual = await derive(password, salt, KEY_LENGTH);
+    const matches = expected.length === actual.length && timingSafeEqual(actual, expected);
+    return user && matches ? { username, role: user.role as Role } : null;
   }
 }

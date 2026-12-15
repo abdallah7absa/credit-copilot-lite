@@ -54,6 +54,11 @@ export class AuthorityLimitExceeded extends DomainError {
   override readonly status = 403;
 }
 
+export class TooManyLoginAttempts extends DomainError {
+  readonly code = 'too_many_login_attempts';
+  override readonly status = 429;
+}
+
 export class FourEyesViolation extends DomainError {
   readonly code = 'four_eyes_violation';
   override readonly status = 403;

@@ -10,6 +10,7 @@ import { AssessmentService } from './application/assessment.service.js';
 import { AuthService } from './application/auth.service.js';
 import { IngestionService } from './application/ingestion.service.js';
 import { KnowledgeService } from './application/knowledge.service.js';
+import { LoginThrottle } from './application/login-throttle.js';
 import { LlmProvider, VectorStore } from './application/ports.js';
 import { loadPrompts, PROMPTS } from './application/prompts.js';
 import type { Config } from './config.js';
@@ -44,12 +45,18 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [
-        JwtModule.register({ secret: config.JWT_SECRET, signOptions: { expiresIn: '8h' } }),
+        JwtModule.register({
+          secret: config.JWT_SECRET,
+          signOptions: { expiresIn: '8h', algorithm: 'HS256' },
+          // Only the algorithm we sign with is accepted, so a forged header cannot pick another.
+          verifyOptions: { algorithms: ['HS256'] },
+        }),
         MulterModule.register({ limits: { fileSize: config.MAX_UPLOAD_BYTES, files: 1 } }),
       ],
       controllers: [AuthController, KnowledgeController, AssessmentController],
       providers: [
         { provide: LlmProvider, useValue: llm },
+        { provide: LoginThrottle, useValue: new LoginThrottle() },
         { provide: VectorStore, useValue: new LanceVectorStore(config.VECTOR_DIR) },
         { provide: PROMPTS, useValue: loadPrompts(config.PROMPTS_DIR) },
         factory(PrismaService, [], () => new PrismaService(config.DATABASE_URL)),
