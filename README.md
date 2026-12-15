@@ -58,7 +58,8 @@ Passwords come from `.env`. `./run.sh` generates them and prints them at start.
 
 The limits are read from the procedures manual (PM-2), not from the code.
 
-After 5 wrong passwords in 15 minutes an account is locked for 15 minutes. Restarting the
+After 5 wrong passwords in 15 minutes an account is locked for 15 minutes; the sign-in page
+shows how many attempts are left. Restarting the
 server clears the lock. See [DESIGN.md](docs/DESIGN.md#sign-in).
 
 ## Environment variables

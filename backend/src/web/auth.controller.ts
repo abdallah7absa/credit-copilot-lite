@@ -40,9 +40,15 @@ export class AuthController {
 
     const user = await this.auth.checkPassword(username, password);
     if (!user) {
-      const failures = this.throttle.recordFailure(username);
+      const { failures, attemptsLeft } = this.throttle.recordFailure(username);
       this.logger.warn(`${request.requestId} failed sign-in for "${username}" (${failures})`);
-      throw new UnauthorizedException('Wrong username or password');
+      // The last allowed failure locks the username: say so now, not on the next try.
+      if (attemptsLeft === 0) this.throttle.check(username);
+      const attempts = `${attemptsLeft} attempt${attemptsLeft === 1 ? '' : 's'}`;
+      throw new UnauthorizedException(
+        `Wrong username or password. ${attempts} left before sign-in is locked for ` +
+          `${this.throttle.lockMinutes} minutes.`,
+      );
     }
 
     this.throttle.recordSuccess(username);

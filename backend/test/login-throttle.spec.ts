@@ -22,23 +22,23 @@ describe('LoginThrottle', () => {
     fail(throttle, 'credit.officer', 2);
     expect(() => throttle.check('credit.officer')).not.toThrow();
 
-    throttle.recordFailure('credit.officer');
+    expect(throttle.recordFailure('credit.officer').attemptsLeft).toBe(0);
     expect(() => throttle.check('credit.officer')).toThrow(TooManyLoginAttempts);
     expect(() => throttle.check('CREDIT.OFFICER')).toThrow('Try again in 15 minutes');
 
     clock.now += 15 * MINUTE;
     expect(() => throttle.check('credit.officer')).not.toThrow();
-    expect(throttle.recordFailure('credit.officer')).toBe(1);
+    expect(throttle.recordFailure('credit.officer')).toEqual({ failures: 1, attemptsLeft: 2 });
   });
 
   it('forgets failures outside the window and after a success', () => {
     const { throttle, clock } = throttleAt();
     fail(throttle, 'loan.officer', 2);
     clock.now += 11 * MINUTE;
-    expect(throttle.recordFailure('loan.officer')).toBe(1);
+    expect(throttle.recordFailure('loan.officer').failures).toBe(1);
 
     throttle.recordSuccess('loan.officer');
-    expect(throttle.recordFailure('loan.officer')).toBe(1);
+    expect(throttle.recordFailure('loan.officer').failures).toBe(1);
   });
 
   it('keeps one username from locking another, and bounds what it remembers', () => {

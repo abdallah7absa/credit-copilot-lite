@@ -97,7 +97,8 @@ No domain or pipeline code changes.
 - An unknown username costs the same scrypt run as a wrong password, and both get the same
   message, so neither the answer nor its timing reveals which usernames exist.
 - After 5 failed attempts in 15 minutes a username is locked for 15 minutes, even for the right
-  password (HTTP 429). Unknown usernames are counted the same way. The counter is in memory: a
+  password (HTTP 429). Each failure says how many attempts are left. Showing this reveals
+  nothing, because every username, known or not, is counted the same way. Unknown usernames are counted the same way. The counter is in memory: a
   restart clears it, which is acceptable for one server. The trade-off is that someone can lock
   an officer out for 15 minutes on purpose; a bank would add per-network limits and an unlock
   by an administrator.

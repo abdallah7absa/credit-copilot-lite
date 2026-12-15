@@ -90,9 +90,18 @@ describe('sign-in security', () => {
 
   it('locks a username after five failures, even for the right password', async () => {
     await testApp.app.get(AuthService).saveUser('locked.user', PASSWORD, 'loan_officer');
-    for (let i = 0; i < 5; i++) {
-      expect((await signIn('locked.user', 'wrong-password')).status).toBe(401);
+    for (const left of ['4 attempts', '3 attempts', '2 attempts', '1 attempt']) {
+      const wrong = await signIn('locked.user', 'wrong-password');
+      expect(wrong.status).toBe(401);
+      expect(wrong.body.message).toBe(
+        `Wrong username or password. ${left} left before sign-in is locked for 15 minutes.`,
+      );
     }
+    // The fifth failure locks the username and says so at once.
+    const fifth = await signIn('locked.user', 'wrong-password');
+    expect(fifth.status).toBe(429);
+    expect(fifth.body.message).toBe('Too many failed sign-in attempts. Try again in 15 minutes.');
+
     const locked = await signIn('locked.user', PASSWORD);
     expect(locked.status).toBe(429);
     expect(locked.body.error).toBe('too_many_login_attempts');

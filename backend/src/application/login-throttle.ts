@@ -48,8 +48,12 @@ export class LoginThrottle {
     }
   }
 
-  /** Returns how many failures are counted now. */
-  recordFailure(username: string): number {
+  get lockMinutes(): number {
+    return Math.ceil(this.settings.lockMs / 60_000);
+  }
+
+  /** Counts a failure. attemptsLeft is 0 once the username is locked. */
+  recordFailure(username: string): { failures: number; attemptsLeft: number } {
     const key = username.toLowerCase();
     const now = this.now();
     let entry = this.current(username);
@@ -63,7 +67,10 @@ export class LoginThrottle {
     }
     entry.failures += 1;
     if (entry.failures >= this.settings.maxFailures) entry.lockedUntil = now + this.settings.lockMs;
-    return entry.failures;
+    return {
+      failures: entry.failures,
+      attemptsLeft: Math.max(0, this.settings.maxFailures - entry.failures),
+    };
   }
 
   recordSuccess(username: string): void {
