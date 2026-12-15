@@ -3,6 +3,7 @@ import { api, type Application, type Assessment, type Session } from './api';
 import { AssessmentCard } from './AssessmentCard';
 import { ApplicationCard, latestByApplication, SectionHeader } from './Cards';
 import { Icon } from './Icon';
+import { ApplicationCardSkeleton, AssessmentCardSkeleton, Loading } from './Skeleton';
 import { useAction } from './useAction';
 
 export function Applications({
@@ -14,7 +15,7 @@ export function Applications({
   result?: Assessment;
   setResult: (assessment?: Assessment) => void;
 }) {
-  const [applications, setApplications] = useState<Application[]>([]);
+  const [applications, setApplications] = useState<Application[]>();
   const [assessments, setAssessments] = useState<Assessment[]>([]);
   const [assessingId, setAssessingId] = useState<string>();
   const [notice, setNotice] = useState('');
@@ -27,8 +28,10 @@ export function Applications({
   }, [session, result]);
 
   useEffect(() => {
-    if (result) resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [result]);
+    if (result || assessingId) {
+      resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [result, assessingId]);
 
   const upload = (file: File) =>
     run(async () => {
@@ -56,7 +59,9 @@ export function Applications({
   return (
     <>
       <section>
-        <SectionHeader title={`Applications (${applications.length})`}>
+        <SectionHeader
+          title={applications ? `Applications (${applications.length})` : 'Applications'}
+        >
           <label className="btn tonal">
             <Icon name="upload" size={18} />
             Upload PDF
@@ -80,7 +85,13 @@ export function Applications({
             </p>
           )}
           {notice && <p className="notice info">{notice}</p>}
-          {applications.length === 0 ? (
+          {!applications ? (
+            <div className="tiles">
+              <Loading count={5}>
+                <ApplicationCardSkeleton />
+              </Loading>
+            </div>
+          ) : applications.length === 0 ? (
             <p className="empty">No applications.</p>
           ) : (
             <div className="tiles">
@@ -99,13 +110,19 @@ export function Applications({
         </div>
       </section>
       <div ref={resultRef}>
-        {result && (
+        {(result || assessingId) && (
           <>
             <hr className="divider" />
             <SectionHeader title="Assessment result" />
-            <AssessmentCard assessment={result}>
-              <p className="muted small">Saved for approval. See Decisions.</p>
-            </AssessmentCard>
+            {result ? (
+              <AssessmentCard assessment={result}>
+                <p className="muted small">Saved for approval. See Decisions.</p>
+              </AssessmentCard>
+            ) : (
+              <Loading count={1}>
+                <AssessmentCardSkeleton />
+              </Loading>
+            )}
           </>
         )}
       </div>

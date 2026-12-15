@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, type Application, type Assessment, type Session } from './api';
 import { ApplicationCard, latestByApplication, PendingCard, SectionHeader } from './Cards';
+import { Loading, ApplicationCardSkeleton, PendingCardSkeleton } from './Skeleton';
 import { useAction } from './useAction';
 
 export function Home({
@@ -13,7 +14,7 @@ export function Home({
   onAssessed: (assessment: Assessment) => void;
 }) {
   const [applications, setApplications] = useState<Application[]>();
-  const [assessments, setAssessments] = useState<Assessment[]>([]);
+  const [assessments, setAssessments] = useState<Assessment[]>();
   const [assessingId, setAssessingId] = useState<string>();
   const { busy, error, run } = useAction();
 
@@ -22,8 +23,8 @@ export function Home({
     void api<Assessment[]>('assessments', session).then(setAssessments);
   }, [session]);
 
-  const latest = latestByApplication(assessments);
-  const pending = assessments.filter((a) => a.status === 'pending_approval');
+  const latest = latestByApplication(assessments ?? []);
+  const pending = (assessments ?? []).filter((a) => a.status === 'pending_approval');
 
   const assess = (id: string) =>
     run(async () => {
@@ -45,6 +46,11 @@ export function Home({
         />
         {error && <p className="notice error">{error}</p>}
         <div className="tiles">
+          {!applications && (
+            <Loading count={3}>
+              <ApplicationCardSkeleton />
+            </Loading>
+          )}
           {applications?.slice(0, 3).map((a) => (
             <ApplicationCard
               key={a.id}
@@ -64,7 +70,13 @@ export function Home({
           action="View all"
           onAction={() => onOpen('Decisions')}
         />
-        {pending.length === 0 ? (
+        {!assessments ? (
+          <div className="tiles wide">
+            <Loading count={2}>
+              <PendingCardSkeleton />
+            </Loading>
+          </div>
+        ) : pending.length === 0 ? (
           <p className="empty">Nothing is waiting for a decision.</p>
         ) : (
           <div className="tiles wide">

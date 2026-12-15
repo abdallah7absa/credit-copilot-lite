@@ -8,6 +8,7 @@ import {
 } from './api';
 import { Badge } from './format';
 import { Icon } from './Icon';
+import { DocumentSkeleton, Loading } from './Skeleton';
 import { useAction } from './useAction';
 
 const EXAMPLES = [
@@ -163,7 +164,7 @@ function AnswerBubble({ answer }: { answer: Answer }) {
 }
 
 function PolicyDocuments({ session }: { session: Session }) {
-  const [documents, setDocuments] = useState<KnowledgeDocument[]>([]);
+  const [documents, setDocuments] = useState<KnowledgeDocument[]>();
   const [reports, setReports] = useState<IngestionReport[]>([]);
   const { busy, error, run } = useAction();
 
@@ -182,7 +183,7 @@ function PolicyDocuments({ session }: { session: Session }) {
   return (
     <aside className="doc-list">
       <div className="doc-list-head">
-        <span className="overline">Policy documents ({documents.length})</span>
+        <span className="overline">Policy documents{documents && ` (${documents.length})`}</span>
         {session.role !== 'loan_officer' && (
           <button className="btn text small" onClick={() => void ingest()} disabled={busy}>
             {busy ? <span className="spinner" aria-hidden /> : <Icon name="refresh" size={18} />}
@@ -198,8 +199,15 @@ function PolicyDocuments({ session }: { session: Session }) {
           {failed.map((r) => ` ${r.fileName}: ${r.error}.`)}
         </p>
       )}
+      {!documents && (
+        <div className="doc-rows">
+          <Loading count={5}>
+            <DocumentSkeleton />
+          </Loading>
+        </div>
+      )}
       <ul>
-        {documents.map((d) => (
+        {documents?.map((d) => (
           <li key={d.code} className="doc-item">
             <span className="avatar small" aria-hidden>
               <Icon name="document" size={18} />

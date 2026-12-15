@@ -4,6 +4,7 @@ import { AssessmentCard } from './AssessmentCard';
 import { SectionHeader } from './Cards';
 import { roleLabel } from './format';
 import { Icon } from './Icon';
+import { AssessmentCardSkeleton, Loading } from './Skeleton';
 import { useAction } from './useAction';
 
 const FILTERS = {
@@ -44,7 +45,11 @@ export function Assessments({ session }: { session: Session }) {
           <p className="notice info">Read only. Approval requires a credit officer.</p>
         )}
       </section>
-      {!assessments && <p className="empty">Loading…</p>}
+      {!assessments && (
+        <Loading count={2}>
+          <AssessmentCardSkeleton />
+        </Loading>
+      )}
       {assessments && shown.length === 0 && <p className="empty">No assessments.</p>}
       {shown.map((a) => (
         <AssessmentCard key={a.id} assessment={a}>
