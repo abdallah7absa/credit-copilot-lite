@@ -112,8 +112,9 @@ npm test          # no internet or API key needed
 7. Assess `APP-002`: a counter-offer of 330,000 because the requested amount exceeds 45%.
 8. Assess `APP-004`: the hidden instruction is detected and the case is referred.
 9. Sign in as `loan.officer`, assess `APP-001` again (so another person prepared it), then sign in as
-   `credit.officer` and press **Approve** under **Decisions**: rejected, above the authority limit.
-10. Sign in as `senior.officer`, approve it, then press **Issue offer**.
+   `credit.officer`, press **Approve** under **Decisions** and confirm: rejected, above the authority
+   limit.
+10. Sign in as `senior.officer`, approve it and confirm, then press **Issue offer** and confirm.
 
 The person who prepared an assessment may not approve it (PM-3), so assess as one user and approve
 as another.
