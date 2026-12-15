@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react';
 import type { Assessment } from './api';
 import { RECOMMENDATIONS, STATUSES } from './Cards';
-import { Badge, money, percent, roleLabel, type Tone } from './format';
+import { Badge, formatDateTime, money, percent, roleLabel, type Tone } from './format';
 
 const RESULTS: Record<string, Tone> = { pass: 'ok', fail: 'bad', refer: 'warn' };
-
-const dateTime = (iso: string) => iso.slice(0, 16).replace('T', ' ');
 
 /** React escapes all text, so model output is never treated as HTML. */
 export function AssessmentCard({
@@ -31,7 +29,8 @@ export function AssessmentCard({
           <Badge tone={STATUSES[a.status].tone}>{STATUSES[a.status].label}</Badge>
         </div>
         <span className="muted small">
-          {a.policyEdition ?? 'No edition'} · prepared by {a.preparedBy} · {dateTime(a.createdAt)}
+          {a.policyEdition ?? 'No edition'} · prepared by {a.preparedBy} ·{' '}
+          {formatDateTime(a.createdAt)}
         </span>
       </div>
       <div className="panel-body">
@@ -44,7 +43,7 @@ export function AssessmentCard({
         {c && (
           <dl className="figures">
             <Figure
-              label="Recommended"
+              label="Recommended, EGP"
               value={a.recommendedAmount === null ? '—' : money(a.recommendedAmount)}
               note={
                 c.recommendedInstallment === null
@@ -52,13 +51,13 @@ export function AssessmentCard({
                   : `${money(c.recommendedInstallment)} / month`
               }
             />
-            <Figure label="Installment (requested)" value={money(c.monthlyInstallment)} />
+            <Figure label="Installment, requested, EGP" value={money(c.monthlyInstallment)} />
             <Figure
               label="DBR"
               value={percent(c.debtBurdenRatio)}
               note={dbrRule ? dbrRule.limit : undefined}
             />
-            <Figure label="Max. eligible" value={money(c.maximumEligibleAmount)} />
+            <Figure label="Max. eligible, EGP" value={money(c.maximumEligibleAmount)} />
             <Figure label="Rate" value={`${c.annualRatePercent}%`} note="p.a., pricing table" />
           </dl>
         )}
@@ -78,7 +77,7 @@ export function AssessmentCard({
         {a.decidedBy && (
           <p className={`notice ${a.status === 'rejected' ? 'error' : 'info'}`}>
             {a.status === 'rejected' ? 'Rejected' : 'Approved'} by {a.decidedBy}
-            {a.decidedAt && ` on ${dateTime(a.decidedAt)}`}
+            {a.decidedAt && ` on ${formatDateTime(a.decidedAt)}`}
             {a.decisionClause && `, clause ${a.decisionClause}`}
             {a.decisionComment && `: ${a.decisionComment}`}
           </p>

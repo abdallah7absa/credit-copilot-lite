@@ -12,9 +12,17 @@ const FEATURES: [IconName, string][] = [
   ['shield', 'Four-eyes approval within each officer’s authority'],
 ];
 
-export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
+export function Login({
+  notice,
+  onLogin,
+}: {
+  notice?: string;
+  onLogin: (session: Session) => void;
+}) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
   const { busy, error, run } = useAction();
 
   function submit(event: FormEvent) {
@@ -50,6 +58,11 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
             <img src="/logo.png" alt="" />
             <span className="wordmark">Credit Copilot</span>
           </div>
+          <div className="login-heading">
+            <h1>Sign in</h1>
+            <p className="muted">Use your officer account to continue.</p>
+          </div>
+          {notice && !error && <p className="notice warn">{notice}</p>}
           <label className="field">
             <span>Username</span>
             <input
@@ -64,14 +77,27 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
           </label>
           <label className="field">
             <span>Password</span>
-            <input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <span className="input-with-action">
+              <input
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onKeyUp={(e) => setCapsLock(e.getModifierState('CapsLock'))}
+              />
+              <button
+                type="button"
+                className="icon-btn small"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                title={showPassword ? 'Hide password' : 'Show password'}
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                <Icon name={showPassword ? 'visibilityOff' : 'visibility'} size={20} />
+              </button>
+            </span>
+            {capsLock && <small className="field-hint warn">Caps Lock is on</small>}
           </label>
           {error && (
             <p className="notice error" role="alert">

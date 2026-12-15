@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Application, Assessment } from './api';
-import { money, roleLabel, type Tone } from './format';
-import { Icon } from './Icon';
+import { formatDate, money, roleLabel, type Tone } from './format';
+import { Icon, type IconName } from './Icon';
 
 export const STATUSES: Record<Assessment['status'], { label: string; tone: Tone }> = {
   pending_approval: { label: 'Pending', tone: 'warn' },
@@ -25,6 +25,77 @@ export function latestByApplication(assessments: Assessment[]) {
     if (!current || a.createdAt > current.createdAt) latest.set(a.applicationId, a);
   }
   return latest;
+}
+
+/** The title of a page, a line about what it is for, and its main actions. */
+export function PageHeader({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <header className="page-head">
+      <div>
+        <h1>{title}</h1>
+        <p className="muted">{subtitle}</p>
+      </div>
+      {children && <div className="row">{children}</div>}
+    </header>
+  );
+}
+
+export function StatCard({
+  icon,
+  label,
+  value,
+  tone,
+  onClick,
+}: {
+  icon: IconName;
+  label: string;
+  value?: number;
+  tone: Tone;
+  onClick: () => void;
+}) {
+  return (
+    <button className="stat" onClick={onClick}>
+      <span className={`stat-icon ${tone}`}>
+        <Icon name={icon} size={22} />
+      </span>
+      <span className="stat-text">
+        {value === undefined ? (
+          <span className="bone" style={{ width: 40, height: 28 }} aria-hidden />
+        ) : (
+          <strong>{value}</strong>
+        )}
+        <small>{label}</small>
+      </span>
+    </button>
+  );
+}
+
+export function EmptyState({
+  icon = 'inbox',
+  title,
+  children,
+}: {
+  icon?: IconName;
+  title: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="empty-state">
+      <span className="empty-icon">
+        <Icon name={icon} size={28} />
+      </span>
+      <strong>{title}</strong>
+      {children && <p className="muted">{children}</p>}
+    </div>
+  );
 }
 
 export function SectionHeader({
@@ -76,7 +147,7 @@ export function ApplicationCard({
           <p className="muted">
             EGP {money(a.requestedAmount)} · {a.tenorMonths} months
           </p>
-          <p className="muted small">Received {a.applicationDate}</p>
+          <p className="muted small">Received {formatDate(a.applicationDate)}</p>
         </div>
         <span className="tile-art">
           <Icon name="folder" size={48} />

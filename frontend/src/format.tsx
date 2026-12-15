@@ -24,3 +24,23 @@ export type Tone = 'ok' | 'bad' | 'warn' | 'info' | 'neutral';
 export function Badge({ tone, children }: { tone: Tone; children: React.ReactNode }) {
   return <span className={`badge ${tone}`}>{children}</span>;
 }
+
+const DATE = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const DATE_TIME = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+/** 2025-04-03 -> 3 Apr 2025. A plain date has no time zone, so it is read as UTC. */
+export const formatDate = (value: string) => DATE.format(new Date(value.slice(0, 10)));
+
+/** An ISO timestamp in the reader's time zone: 14 Dec 2026, 20:28. */
+export const formatDateTime = (iso: string) => DATE_TIME.format(new Date(iso));

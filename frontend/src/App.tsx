@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, type Assessment, type Session } from './api';
+import { api, SESSION_EXPIRED, type Assessment, type Session } from './api';
 import { Applications } from './Applications';
 import { Ask, type ChatMessage } from './Ask';
 import { Assessments } from './Assessments';
@@ -12,6 +12,14 @@ import { applyTheme, type Theme } from './theme';
 
 type Page = 'Home' | 'Assistant' | 'Applications' | 'Decisions';
 
+const PAGES: Page[] = ['Home', 'Assistant', 'Applications', 'Decisions'];
+
+/** The page named in the address bar, e.g. #/decisions, so Back and Forward work. */
+function pageFromHash(): Page {
+  const name = window.location.hash.replace('#/', '').toLowerCase();
+  return PAGES.find((p) => p.toLowerCase() === name) ?? 'Home';
+}
+
 const NAV: { page: Page; icon: IconName }[] = [
   { page: 'Home', icon: 'home' },
   { page: 'Assistant', icon: 'assistant' },
@@ -22,12 +30,37 @@ const NAV: { page: Page; icon: IconName }[] = [
 export function App() {
   // The token lives in memory only, so reloading the page signs out.
   const [session, setSession] = useState<Session>();
-  const [page, setPage] = useState<Page>('Home');
+  const [page, setPageState] = useState<Page>(pageFromHash);
+  const [expired, setExpired] = useState(false);
   const [collapsed, setCollapsed] = useState(() => window.innerWidth < 1100);
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme as Theme);
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const [result, setResult] = useState<Assessment>();
   const [pending, setPending] = useState(0);
+
+  function setPage(next: Page) {
+    if (next !== page) window.location.hash = `/${next.toLowerCase()}`;
+    setPageState(next);
+  }
+
+  useEffect(() => {
+    const onHash = () => setPageState(pageFromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  useEffect(() => {
+    document.title = session ? `${page} · Credit Copilot` : 'Sign in · Credit Copilot';
+  }, [page, session]);
+
+  useEffect(() => {
+    const onExpired = () => {
+      setSession(undefined);
+      setExpired(true);
+    };
+    window.addEventListener(SESSION_EXPIRED, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED, onExpired);
+  }, []);
 
   useEffect(() => {
     if (!session) return;
@@ -49,7 +82,17 @@ export function App() {
     setPage('Home');
   }
 
-  if (!session) return <Login onLogin={setSession} />;
+  if (!session) {
+    return (
+      <Login
+        notice={expired ? 'Your session has expired. Please sign in again.' : undefined}
+        onLogin={(next) => {
+          setExpired(false);
+          setSession(next);
+        }}
+      />
+    );
+  }
 
   return (
     <div className={`shell${collapsed ? ' collapsed' : ''}`}>

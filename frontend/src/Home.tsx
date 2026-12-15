@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react';
 import { api, type Application, type Assessment, type Session } from './api';
-import { ApplicationCard, latestByApplication, PendingCard, SectionHeader } from './Cards';
-import { Loading, ApplicationCardSkeleton, PendingCardSkeleton } from './Skeleton';
+import {
+  ApplicationCard,
+  EmptyState,
+  latestByApplication,
+  PageHeader,
+  PendingCard,
+  SectionHeader,
+  StatCard,
+} from './Cards';
+import { formatDate, ROLE_LABELS } from './format';
+import { ApplicationCardSkeleton, Loading, PendingCardSkeleton } from './Skeleton';
 import { useAction } from './useAction';
 
 export function Home({
@@ -25,6 +34,7 @@ export function Home({
 
   const latest = latestByApplication(assessments ?? []);
   const pending = (assessments ?? []).filter((a) => a.status === 'pending_approval');
+  const count = (test: (a: Assessment) => boolean) => assessments?.filter(test).length;
 
   const assess = (id: string) =>
     run(async () => {
@@ -38,9 +48,44 @@ export function Home({
 
   return (
     <>
+      <PageHeader
+        title={`Welcome back, ${session.username}`}
+        subtitle={`${ROLE_LABELS[session.role]} · ${formatDate(new Date().toISOString())}`}
+      />
+      <div className="stats">
+        <StatCard
+          icon="folder"
+          label="Applications"
+          value={applications?.length}
+          tone="info"
+          onClick={() => onOpen('Applications')}
+        />
+        <StatCard
+          icon="bell"
+          label="Awaiting decision"
+          value={assessments && pending.length}
+          tone="warn"
+          onClick={() => onOpen('Decisions')}
+        />
+        <StatCard
+          icon="checkCircle"
+          label="Approved or issued"
+          value={count((a) => a.status === 'approved' || a.status === 'issued')}
+          tone="ok"
+          onClick={() => onOpen('Decisions')}
+        />
+        <StatCard
+          icon="error"
+          label="Rejected"
+          value={count((a) => a.status === 'rejected')}
+          tone="bad"
+          onClick={() => onOpen('Decisions')}
+        />
+      </div>
+
       <section>
         <SectionHeader
-          title="Applications"
+          title="Recent applications"
           action="View all"
           onAction={() => onOpen('Applications')}
         />
@@ -63,7 +108,7 @@ export function Home({
           ))}
         </div>
       </section>
-      <hr className="divider" />
+
       <section>
         <SectionHeader
           title="Awaiting decision"
@@ -77,7 +122,9 @@ export function Home({
             </Loading>
           </div>
         ) : pending.length === 0 ? (
-          <p className="empty">Nothing is waiting for a decision.</p>
+          <EmptyState icon="checkCircle" title="All caught up">
+            Nothing is waiting for a decision.
+          </EmptyState>
         ) : (
           <div className="tiles wide">
             {pending.slice(0, 4).map((a) => (

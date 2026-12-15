@@ -74,6 +74,16 @@ export function Ask({
         <header className="chat-head">
           <Icon name="assistant" size={22} />
           <h2>Policy assistant</h2>
+          {chat.length > 0 && (
+            <button
+              className="btn text small push-end"
+              disabled={busy}
+              onClick={() => setChat(() => [])}
+            >
+              <Icon name="refresh" size={18} />
+              New conversation
+            </button>
+          )}
         </header>
         <div className="messages" ref={messages} aria-live="polite">
           {chat.length === 0 && (

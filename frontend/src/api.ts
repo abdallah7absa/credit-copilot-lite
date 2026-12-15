@@ -65,17 +65,28 @@ export interface Assessment {
   decisionClause: string | null;
 }
 
+export const SESSION_EXPIRED = 'session-expired';
+
 export async function api<T>(path: string, session?: Session, body?: unknown, method?: string) {
   const isFile = body instanceof FormData;
-  const response = await fetch(`/api/${path}`, {
-    method: method ?? (body === undefined ? 'GET' : 'POST'),
-    headers: {
-      ...(!isFile && { 'content-type': 'application/json' }),
-      ...(session && { authorization: `Bearer ${session.token}` }),
-    },
-    body: body === undefined ? undefined : isFile ? body : JSON.stringify(body),
-  });
-  const data = await response.json();
+  let response: Response;
+  try {
+    response = await fetch(`/api/${path}`, {
+      method: method ?? (body === undefined ? 'GET' : 'POST'),
+      headers: {
+        ...(!isFile && { 'content-type': 'application/json' }),
+        ...(session && { authorization: `Bearer ${session.token}` }),
+      },
+      body: body === undefined ? undefined : isFile ? body : JSON.stringify(body),
+    });
+  } catch {
+    throw new Error('Cannot reach the server. Check that it is running and try again.');
+  }
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401 && session) {
+    // The sign-in has expired: the app goes back to the sign-in screen.
+    window.dispatchEvent(new Event(SESSION_EXPIRED));
+  }
   if (!response.ok) throw new Error(data.message ?? response.statusText);
   return data as T;
 }
