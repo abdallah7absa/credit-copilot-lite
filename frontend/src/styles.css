@@ -635,23 +635,6 @@ hr,
   width: 100%;
 }
 
-.link {
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--primary);
-  font: inherit;
-  cursor: pointer;
-}
-
-.link.strong {
-  font-weight: 700;
-}
-
-.link:hover {
-  text-decoration: underline;
-}
-
 /* Fields */
 
 label,
@@ -1293,11 +1276,6 @@ details[open] summary {
 .login-form-brand .wordmark {
   font-size: 40px;
   line-height: 40px;
-}
-
-.demo-line {
-  text-align: center;
-  color: var(--muted);
 }
 
 .footnote {

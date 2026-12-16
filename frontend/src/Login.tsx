@@ -3,8 +3,6 @@ import { api, type Session } from './api';
 import { Icon, type IconName } from './Icon';
 import { useAction } from './useAction';
 
-const DEMO_USERS = ['loan.officer', 'credit.officer', 'senior.officer'];
-
 const FEATURES: [IconName, string][] = [
   ['assistant', 'A policy assistant that answers only with cited clauses'],
   ['chart', 'Installment, DBR and eligibility calculated by code'],
@@ -69,7 +67,6 @@ export function Login({
               id="username"
               type="text"
               autoComplete="username"
-              placeholder="loan.officer"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               autoFocus
@@ -108,21 +105,7 @@ export function Login({
             {busy ? <span className="spinner" aria-hidden /> : <Icon name="login" size={18} />}
             Sign in
           </button>
-          <hr />
-          <p className="demo-line">
-            Demo accounts:{' '}
-            {DEMO_USERS.map((name, i) => (
-              <span key={name}>
-                <button type="button" className="link strong" onClick={() => setUsername(name)}>
-                  {name}
-                </button>
-                {i < DEMO_USERS.length - 1 && ' · '}
-              </span>
-            ))}
-          </p>
-          <p className="footnote">
-            Passwords are set in .env · Synthetic data · Credit Copilot 2026
-          </p>
+          <p className="footnote">Synthetic data · Credit Copilot 2026</p>
         </form>
       </section>
     </div>
