@@ -1,32 +1,45 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, type Application, type Assessment, type Session } from './api';
+import type { Page } from './App';
 import { AssessmentCard } from './AssessmentCard';
 import {
-  ApplicationCard,
+  CardHeader,
   EmptyState,
-  latestByApplication,
+  FilterTabs,
+  NOT_ASSESSED,
   PageHeader,
   RECOMMENDATIONS,
-  SectionHeader,
+  recommendationOf,
+  STATUSES,
+  withLatest,
 } from './Cards';
+import { Badge, compactMoney, formatDate, money, StatusDot } from './format';
 import { Icon } from './Icon';
-import { ApplicationCardSkeleton, AssessmentCardSkeleton, Loading } from './Skeleton';
+import { AssessmentCardSkeleton, Loading, TableSkeleton } from './Skeleton';
 import { useToast } from './Toast';
 import { useAction } from './useAction';
 
+type Filter = 'all' | 'new' | 'assessed';
+
 export function Applications({
   session,
+  highlight,
   result,
   setResult,
+  onOpen,
 }: {
   session: Session;
+  highlight?: string;
   result?: Assessment;
   setResult: (assessment?: Assessment) => void;
+  onOpen: (page: Page, id?: string) => void;
 }) {
   const [applications, setApplications] = useState<Application[]>();
   const [assessments, setAssessments] = useState<Assessment[]>([]);
   const [assessingId, setAssessingId] = useState<string>();
   const [dragging, setDragging] = useState(false);
+  const [filter, setFilter] = useState<Filter>('all');
+  const [search, setSearch] = useState('');
   const resultRef = useRef<HTMLDivElement>(null);
   const { busy, error, run } = useAction();
   const toast = useToast();
@@ -41,6 +54,14 @@ export function Applications({
       resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }, [result, assessingId]);
+
+  useEffect(() => {
+    if (highlight && applications) {
+      document
+        .querySelector(`[data-app="${CSS.escape(highlight)}"]`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [highlight, applications]);
 
   const upload = (file: File) =>
     run(async () => {
@@ -70,7 +91,18 @@ export function Applications({
       }
     });
 
-  const latest = latestByApplication(assessments);
+  const rows = applications ? withLatest(applications, assessments) : [];
+  const filters: Record<Filter, { label: string; test: (r: (typeof rows)[number]) => boolean }> = {
+    all: { label: 'All', test: () => true },
+    new: { label: 'Not assessed', test: (r) => !r.latest },
+    assessed: { label: 'Assessed', test: (r) => r.latest !== undefined },
+  };
+  const term = search.trim().toLowerCase();
+  const shown = rows
+    .filter(filters[filter].test)
+    .filter((r) => !term || r.application.id.toLowerCase().includes(term));
+  const total = (applications ?? []).reduce((sum, a) => sum + a.requestedAmount, 0);
+
   const fileInput = (
     <input
       type="file"
@@ -88,79 +120,189 @@ export function Applications({
   return (
     <>
       <PageHeader
+        eyebrow="Lending"
         title="Applications"
         subtitle={
           applications
-            ? `${applications.length} loan applications. Assess one to get a recommendation and a credit memo.`
-            : 'Loan applications received from customers.'
+            ? `${applications.length} personal loan applications · EGP ${compactMoney(total)} requested. Assess one to get a recommendation and a credit memo.`
+            : 'Personal loan applications received from customers.'
         }
       >
-        <label className="btn tonal">
+        <label className={`btn primary${busy ? ' disabled' : ''}`}>
           <Icon name="upload" size={18} />
-          Upload PDF
+          Upload application
           {fileInput}
         </label>
       </PageHeader>
-      <section className="stack">
-        {error && (
-          <p className="notice error" role="alert">
-            {error}
-          </p>
-        )}
+
+      {error && (
+        <p className="notice error" role="alert">
+          <Icon name="error" size={18} />
+          {error}
+        </p>
+      )}
+
+      <section className="card">
+        <div className="card-toolbar">
+          <FilterTabs
+            label="Filter"
+            value={filter}
+            onChange={setFilter}
+            options={(Object.keys(filters) as Filter[]).map((key) => ({
+              key,
+              label: filters[key].label,
+              count: applications ? rows.filter(filters[key].test).length : undefined,
+            }))}
+          />
+          <label className="search-field compact">
+            <Icon name="search" size={18} />
+            <input
+              type="search"
+              placeholder="Filter by number"
+              aria-label="Filter applications by number"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
+        </div>
         {!applications ? (
-          <div className="tiles">
-            <Loading count={5}>
-              <ApplicationCardSkeleton />
-            </Loading>
-          </div>
-        ) : (
-          <div className="tiles">
-            {applications.map((a) => (
-              <ApplicationCard
-                key={a.id}
-                application={a}
-                latest={latest.get(a.id)}
-                assessing={assessingId === a.id}
-                disabled={busy}
-                onAssess={() => void assess(a.id)}
-              />
-            ))}
-            <label
-              className={`dropzone${dragging ? ' active' : ''}`}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragging(true);
-              }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setDragging(false);
-                const file = e.dataTransfer.files[0];
-                if (file) void upload(file);
-              }}
-            >
-              <Icon name="upload" size={28} />
-              <strong>Add an application</strong>
-              <small>Drop a PDF here or click to choose one · up to 2 MB</small>
-              {fileInput}
-            </label>
-          </div>
-        )}
-        {applications?.length === 0 && (
-          <EmptyState icon="folder" title="No applications yet">
-            Upload an application pack as a PDF to start.
+          <TableSkeleton rows={5} columns={6} />
+        ) : shown.length === 0 ? (
+          <EmptyState
+            icon={term ? 'search' : 'folder'}
+            title={term ? 'No match' : 'No applications'}
+          >
+            {term
+              ? `No application number contains “${search.trim()}”.`
+              : 'Upload an application pack as a PDF to start.'}
           </EmptyState>
+        ) : (
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Application</th>
+                  <th className="hide-md">Received</th>
+                  <th className="num">Amount, EGP</th>
+                  <th className="num hide-sm">Tenor</th>
+                  <th>Latest result</th>
+                  <th>Status</th>
+                  <th className="actions-col">
+                    <span className="visually-hidden">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map(({ application: a, latest }) => {
+                  const status = latest ? STATUSES[latest.status] : NOT_ASSESSED;
+                  const assessing = assessingId === a.id;
+                  return (
+                    <tr
+                      key={a.id}
+                      data-app={a.id}
+                      className={highlight === a.id ? 'highlight' : ''}
+                    >
+                      <td>
+                        <span className="app-id">
+                          <span className="doc-icon">
+                            <Icon name="document" size={16} />
+                          </span>
+                          <span>
+                            <span className="cell-main code">{a.id}</span>
+                            <span className="cell-sub">Personal loan</span>
+                          </span>
+                        </span>
+                      </td>
+                      <td className="hide-md nowrap">{formatDate(a.applicationDate)}</td>
+                      <td className="num">
+                        <span className="cell-main">{money(a.requestedAmount)}</span>
+                      </td>
+                      <td className="num hide-sm">{a.tenorMonths} mo</td>
+                      <td>
+                        {latest ? (
+                          <Badge tone={recommendationOf(latest).tone}>
+                            {recommendationOf(latest).label}
+                          </Badge>
+                        ) : (
+                          <span className="muted">—</span>
+                        )}
+                      </td>
+                      <td>
+                        <StatusDot tone={status.tone}>{status.label}</StatusDot>
+                      </td>
+                      <td className="actions-col">
+                        <div className="row-actions">
+                          {latest && (
+                            <button
+                              className="btn ghost small"
+                              onClick={() => onOpen('Decisions', latest.id)}
+                            >
+                              View
+                            </button>
+                          )}
+                          <button
+                            className={`btn small ${latest ? 'secondary' : 'primary'}`}
+                            onClick={() => void assess(a.id)}
+                            disabled={busy}
+                          >
+                            {assessing ? (
+                              <span className="spinner" aria-hidden />
+                            ) : (
+                              <Icon name={latest ? 'refresh' : 'play'} size={16} />
+                            )}
+                            {assessing ? 'Assessing' : latest ? 'Re-assess' : 'Assess'}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
+        <label
+          className={`dropzone${dragging ? ' active' : ''}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            const file = e.dataTransfer.files[0];
+            if (file) void upload(file);
+          }}
+        >
+          <span className="doc-icon large">
+            <Icon name="upload" size={20} />
+          </span>
+          <span>
+            <strong>Drop an application pack here</strong>
+            <small>or click to choose a PDF · up to 2 MB</small>
+          </span>
+          {fileInput}
+        </label>
       </section>
+
       <div ref={resultRef} className="scroll-target">
         {(result || assessingId) && (
-          <section>
-            <SectionHeader title="Assessment result" />
+          <section className="stack">
+            <CardHeader title="Assessment result" subtitle="Saved with status Pending" />
             {result ? (
               <AssessmentCard assessment={result}>
-                <p className="muted small">
-                  Saved with status Pending. An authorised officer decides on the Decisions page.
-                </p>
+                <div className="next-step">
+                  <Icon name="info" size={18} />
+                  <span>An authorised officer decides on the Decisions page.</span>
+                  <button
+                    className="btn secondary small push-end"
+                    onClick={() => onOpen('Decisions', result.id)}
+                  >
+                    Open in Decisions
+                    <Icon name="arrow" size={16} />
+                  </button>
+                </div>
               </AssessmentCard>
             ) : (
               <Loading count={1}>

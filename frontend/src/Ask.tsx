@@ -70,10 +70,15 @@ export function Ask({
   return (
     <div className="assistant">
       <PolicyDocuments session={session} />
-      <section className="chat">
+      <section className="card chat">
         <header className="chat-head">
-          <Icon name="assistant" size={22} />
-          <h2>Policy assistant</h2>
+          <span className="avatar brand-avatar" aria-hidden>
+            <Icon name="assistant" size={18} />
+          </span>
+          <div>
+            <h2>Policy assistant</h2>
+            <span className="online">Answers with citations only</span>
+          </div>
           {chat.length > 0 && (
             <button
               className="btn text small push-end"
@@ -87,10 +92,29 @@ export function Ask({
         </header>
         <div className="messages" ref={messages} aria-live="polite">
           {chat.length === 0 && (
-            <p className="chat-empty">
-              Ask a question about the credit policy. Answers come only from the policy documents,
-              with the clause they are based on.
-            </p>
+            <div className="chat-welcome">
+              <span className="welcome-icon">
+                <Icon name="assistant" size={28} />
+              </span>
+              <h3>How can I help with the credit policy?</h3>
+              <p className="muted">
+                Answers come only from the policy documents, with the clause they are based on.
+                Questions outside the policy are refused.
+              </p>
+              <div className="suggestion-grid">
+                {EXAMPLES.map((example) => (
+                  <button
+                    key={example}
+                    className="suggestion"
+                    disabled={busy}
+                    onClick={() => void ask(example)}
+                  >
+                    <Icon name="search" size={16} />
+                    <span>{example}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
           {chat.map((m) => (
             <Fragment key={m.id}>
@@ -98,8 +122,8 @@ export function Ask({
                 <p className="bubble out">{m.question}</p>
               </div>
               <div className="bubble-row in">
-                <span className="avatar small" aria-hidden>
-                  <Icon name="assistant" size={18} />
+                <span className="avatar brand-avatar small" aria-hidden>
+                  <Icon name="assistant" size={16} />
                 </span>
                 {m.answer ? (
                   <AnswerBubble answer={m.answer} />
@@ -116,18 +140,20 @@ export function Ask({
             </Fragment>
           ))}
         </div>
-        <div className="suggestions">
-          {EXAMPLES.map((example) => (
-            <button
-              key={example}
-              className="chip"
-              disabled={busy}
-              onClick={() => void ask(example)}
-            >
-              {example}
-            </button>
-          ))}
-        </div>
+        {chat.length > 0 && (
+          <div className="suggestions">
+            {EXAMPLES.map((example) => (
+              <button
+                key={example}
+                className="chip"
+                disabled={busy}
+                onClick={() => void ask(example)}
+              >
+                {example}
+              </button>
+            ))}
+          </div>
+        )}
         <form className="composer" onSubmit={submit}>
           <input
             type="text"
@@ -141,9 +167,12 @@ export function Ask({
             aria-label="Send"
             disabled={busy || question.trim().length < 3}
           >
-            <Icon name="send" />
+            <Icon name="send" size={18} />
           </button>
         </form>
+        <p className="composer-note">
+          The assistant can be wrong. Check the cited clause before relying on an answer.
+        </p>
       </section>
     </div>
   );
@@ -163,8 +192,10 @@ function AnswerBubble({ answer }: { answer: Answer }) {
     <div className="bubble in">
       <p>{answer.answer}</p>
       <div className="citations">
+        <span className="citations-label">Sources</span>
         {answer.citations.map((c) => (
           <span key={c.chunkId} className="cite">
+            <Icon name="document" size={14} />
             {c.documentCode} · {c.clause} · p. {c.page}
           </span>
         ))}
@@ -191,9 +222,14 @@ function PolicyDocuments({ session }: { session: Session }) {
   const failed = reports.filter((r) => r.status === 'failed');
 
   return (
-    <aside className="doc-list">
+    <aside className="card doc-list">
       <div className="doc-list-head">
-        <span className="overline">Policy documents{documents && ` (${documents.length})`}</span>
+        <div>
+          <h2>Policy library</h2>
+          <span className="muted small">
+            {documents ? `${documents.length} documents indexed` : 'Loading documents'}
+          </span>
+        </div>
         {session.role !== 'loan_officer' && (
           <button className="btn text small" onClick={() => void ingest()} disabled={busy}>
             {busy ? <span className="spinner" aria-hidden /> : <Icon name="refresh" size={18} />}
@@ -219,8 +255,8 @@ function PolicyDocuments({ session }: { session: Session }) {
       <ul>
         {documents?.map((d) => (
           <li key={d.code} className="doc-item">
-            <span className="avatar small" aria-hidden>
-              <Icon name="document" size={18} />
+            <span className="doc-icon" aria-hidden>
+              <Icon name="document" size={16} />
             </span>
             <span className="doc-text">
               <strong>{d.fileName}</strong>

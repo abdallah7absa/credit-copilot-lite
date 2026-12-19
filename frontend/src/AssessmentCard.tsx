@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import type { Assessment } from './api';
-import { RECOMMENDATIONS, STATUSES } from './Cards';
+import { recommendationOf, STATUSES } from './Cards';
 import { Badge, formatDateTime, money, percent, roleLabel, type Tone } from './format';
+import { Icon, type IconName } from './Icon';
 
 const RESULTS: Record<string, Tone> = { pass: 'ok', fail: 'bad', refer: 'warn' };
 
@@ -13,78 +14,166 @@ export function AssessmentCard({
   assessment: Assessment;
   children?: ReactNode;
 }) {
-  const recommendation = RECOMMENDATIONS[a.recommendation] ?? {
-    label: a.recommendation,
-    tone: 'neutral',
-  };
+  const recommendation = recommendationOf(a);
+  const status = STATUSES[a.status];
   const dbrRule = a.rules.find((r) => r.rule === 'Debt burden ratio');
   const c = a.calculation;
 
   return (
-    <article className="panel">
-      <div className="panel-head">
-        <div className="row">
-          <h3 className="code">{a.applicationId}</h3>
-          <Badge tone={recommendation.tone}>{recommendation.label}</Badge>
-          <Badge tone={STATUSES[a.status].tone}>{STATUSES[a.status].label}</Badge>
+    <article className="card assessment">
+      <header className="assessment-head">
+        <div className="assessment-title">
+          <span className="eyebrow">Credit assessment</span>
+          <div className="row">
+            <h2 className="code">{a.applicationId}</h2>
+            <Badge tone={recommendation.tone}>{recommendation.label}</Badge>
+            <Badge tone={status.tone}>{status.label}</Badge>
+          </div>
+          <p className="muted small">
+            {a.policyEdition ?? 'No policy edition'} · prepared by {a.preparedBy} ·{' '}
+            {formatDateTime(a.createdAt)}
+          </p>
         </div>
-        <span className="muted small">
-          {a.policyEdition ?? 'No edition'} · prepared by {a.preparedBy} ·{' '}
-          {formatDateTime(a.createdAt)}
-        </span>
-      </div>
-      <div className="panel-body">
+        <div className="headline-amount">
+          <span>Recommended amount</span>
+          <strong>
+            {a.recommendedAmount === null ? (
+              '—'
+            ) : (
+              <>
+                <small>EGP</small> {money(a.recommendedAmount)}
+              </>
+            )}
+          </strong>
+          {c?.recommendedInstallment != null && (
+            <span className="muted small">{money(c.recommendedInstallment)} per month</span>
+          )}
+        </div>
+      </header>
+
+      <div className="assessment-body">
         {a.referralReason && (
           <p className="notice warn">
-            <strong>Referral reason:</strong> {a.referralReason}
+            <Icon name="warning" size={18} />
+            <span>
+              <strong>Referral reason:</strong> {a.referralReason}
+            </span>
           </p>
         )}
 
         {c && (
           <dl className="figures">
             <Figure
-              label="Recommended, EGP"
-              value={a.recommendedAmount === null ? '—' : money(a.recommendedAmount)}
-              note={
-                c.recommendedInstallment === null
-                  ? undefined
-                  : `${money(c.recommendedInstallment)} / month`
-              }
+              icon="money"
+              label="Requested installment"
+              value={`EGP ${money(c.monthlyInstallment)}`}
+              note="per month"
             />
-            <Figure label="Installment, requested, EGP" value={money(c.monthlyInstallment)} />
             <Figure
-              label="DBR"
+              icon="gauge"
+              label="Debt burden ratio"
               value={percent(c.debtBurdenRatio)}
-              note={dbrRule ? dbrRule.limit : undefined}
+              note={dbrRule?.limit}
+              tone={dbrRule ? RESULTS[dbrRule.result] : undefined}
             />
-            <Figure label="Max. eligible, EGP" value={money(c.maximumEligibleAmount)} />
-            <Figure label="Rate" value={`${c.annualRatePercent}%`} note="p.a., pricing table" />
+            <Figure
+              icon="trend"
+              label="Maximum eligible"
+              value={`EGP ${money(c.maximumEligibleAmount)}`}
+              note="under the policy limits"
+            />
+            <Figure
+              icon="chart"
+              label="Interest rate"
+              value={`${c.annualRatePercent}%`}
+              note="per year, pricing table"
+            />
           </dl>
         )}
 
-        <div className="memo">
-          <p className="muted small">Memo</p>
-          <p>{a.memo}</p>
+        <div className="assessment-columns">
+          <section className="memo">
+            <h3>
+              <Icon name="document" size={18} />
+              Credit memo
+            </h3>
+            <p>{a.memo}</p>
+          </section>
+          <AuditTrail assessment={a} />
         </div>
 
         <Rules rules={a.rules} />
 
-        <p className="muted small">
-          Excluded attributes: {a.removedAttributes.join(', ').replaceAll('_', ' ') || 'none'}
-          {a.approvalRequiredFrom && ` · Approver: ${roleLabel(a.approvalRequiredFrom)} or above`}
+        <p className="privacy-note">
+          <Icon name="shield" size={16} />
+          <span>
+            Not used in this assessment:{' '}
+            {a.removedAttributes.join(', ').replaceAll('_', ' ') || 'nothing was removed'}.
+          </span>
         </p>
 
-        {a.decidedBy && (
-          <p className={`notice ${a.status === 'rejected' ? 'error' : 'info'}`}>
-            {a.status === 'rejected' ? 'Rejected' : 'Approved'} by {a.decidedBy}
-            {a.decidedAt && ` on ${formatDateTime(a.decidedAt)}`}
-            {a.decisionClause && `, clause ${a.decisionClause}`}
-            {a.decisionComment && `: ${a.decisionComment}`}
-          </p>
-        )}
         {children}
       </div>
     </article>
+  );
+}
+
+/** Who prepared it and who decided it, in order, as the audit log records them. */
+function AuditTrail({ assessment: a }: { assessment: Assessment }) {
+  const steps: { tone: Tone; icon: IconName; title: string; detail: ReactNode }[] = [
+    {
+      tone: 'info',
+      icon: 'play',
+      title: `Assessed by ${a.preparedBy}`,
+      detail: formatDateTime(a.createdAt),
+    },
+  ];
+  if (a.decidedBy) {
+    const rejected = a.status === 'rejected';
+    steps.push({
+      tone: rejected ? 'bad' : 'ok',
+      icon: rejected ? 'close' : 'check',
+      title: `${rejected ? 'Rejected' : 'Approved'} by ${a.decidedBy}`,
+      detail: (
+        <>
+          {a.decidedAt && formatDateTime(a.decidedAt)}
+          {a.decisionClause && ` · clause ${a.decisionClause}`}
+          {a.decisionComment && <q>{a.decisionComment}</q>}
+        </>
+      ),
+    });
+  }
+  if (a.status === 'issued') {
+    steps.push({ tone: 'info', icon: 'send', title: 'Offer issued', detail: 'Final' });
+  }
+  if (a.status === 'pending_approval') {
+    steps.push({
+      tone: 'warn',
+      icon: 'clock',
+      title: 'Awaiting decision',
+      detail: a.approvalRequiredFrom
+        ? `${roleLabel(a.approvalRequiredFrom)} or above may approve`
+        : 'Can only be rejected',
+    });
+  }
+  return (
+    <section className="audit">
+      <h3>
+        <Icon name="history" size={18} />
+        Audit trail
+      </h3>
+      <ol className="timeline">
+        {steps.map((s) => (
+          <li key={s.title} className={s.tone}>
+            <span className="timeline-dot">
+              <Icon name={s.icon} size={12} />
+            </span>
+            <strong>{s.title}</strong>
+            <span className="muted small">{s.detail}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -95,20 +184,33 @@ function Rules({ rules }: { rules: Rule[] }) {
   if (rules.length === 0) return null;
   const attention = rules.filter((r) => r.result !== 'pass');
   const passed = rules.filter((r) => r.result === 'pass');
+  const count = (result: string) => rules.filter((r) => r.result === result).length;
   return (
-    <div className="stack">
+    <section className="rules">
+      <div className="rules-head">
+        <h3>
+          <Icon name="rules" size={18} />
+          Policy checks
+        </h3>
+        <div className="row">
+          <Badge tone="ok">{count('pass')} passed</Badge>
+          {count('refer') > 0 && <Badge tone="warn">{count('refer')} referred</Badge>}
+          {count('fail') > 0 && <Badge tone="bad">{count('fail')} failed</Badge>}
+        </div>
+      </div>
       {attention.length > 0 && <RuleTable rules={attention} />}
       {passed.length > 0 && (
         <details>
           <summary>
+            <Icon name="expand" size={18} />
             {attention.length === 0
               ? `All ${passed.length} rules passed`
-              : `${passed.length} rules passed`}
+              : `Show ${passed.length} passed rules`}
           </summary>
           <RuleTable rules={passed} />
         </details>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -117,8 +219,8 @@ const readable = (text: string) =>
 
 function RuleTable({ rules }: { rules: Rule[] }) {
   return (
-    <div className="table-wrap">
-      <table>
+    <div className="table-wrap bordered">
+      <table className="data-table">
         <thead>
           <tr>
             <th>Rule</th>
@@ -131,7 +233,9 @@ function RuleTable({ rules }: { rules: Rule[] }) {
         <tbody>
           {rules.map((r) => (
             <tr key={r.rule}>
-              <td>{r.rule}</td>
+              <td>
+                <span className="cell-main">{r.rule}</span>
+              </td>
               <td>
                 <Badge tone={RESULTS[r.result] ?? 'neutral'}>
                   {r.result.charAt(0).toUpperCase() + r.result.slice(1)}
@@ -139,8 +243,10 @@ function RuleTable({ rules }: { rules: Rule[] }) {
               </td>
               <td>{readable(r.actual)}</td>
               <td className="muted">{readable(r.limit)}</td>
-              <td className="code nowrap">
-                {r.citation.documentCode} {r.citation.clause}
+              <td className="nowrap">
+                <span className="clause">
+                  {r.citation.documentCode} {r.citation.clause}
+                </span>
               </td>
             </tr>
           ))}
@@ -150,10 +256,25 @@ function RuleTable({ rules }: { rules: Rule[] }) {
   );
 }
 
-function Figure({ label, value, note }: { label: string; value: string; note?: string }) {
+function Figure({
+  icon,
+  label,
+  value,
+  note,
+  tone,
+}: {
+  icon: IconName;
+  label: string;
+  value: string;
+  note?: string;
+  tone?: Tone;
+}) {
   return (
-    <div className="figure">
-      <dt>{label}</dt>
+    <div className={`figure${tone ? ` ${tone}` : ''}`}>
+      <dt>
+        <Icon name={icon} size={16} />
+        {label}
+      </dt>
       <dd>
         {value}
         {note && <small>{note}</small>}

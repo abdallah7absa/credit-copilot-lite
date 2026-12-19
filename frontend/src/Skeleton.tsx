@@ -27,57 +27,63 @@ export function Loading({ count, children }: { count: number; children: ReactNod
   );
 }
 
-export function ApplicationCardSkeleton() {
+export function TableSkeleton({ rows, columns }: { rows: number; columns: number }) {
   return (
-    <article className="tile">
-      <div className="tile-top">
-        <div className="bones">
-          <Bone width="45%" height={22} />
-          <Bone width="75%" />
-          <Bone width="55%" height={12} />
+    <div className="table-skeleton" role="status">
+      <span className="visually-hidden">Loading</span>
+      {Array.from({ length: rows }, (_, r) => (
+        <div key={r} className="table-skeleton-row" aria-hidden>
+          <span className="bones">
+            <Bone width={84} height={14} />
+            <Bone width={110} height={10} />
+          </span>
+          {Array.from({ length: columns - 1 }, (_, c) => (
+            <Bone key={c} width={`${50 + ((r + c) % 3) * 15}%`} height={12} />
+          ))}
         </div>
-        <Bone width={48} height={48} radius={10} />
-      </div>
-      <div className="row">
-        <Bone width={104} height={40} radius={20} />
-        <Bone width={92} height={28} radius={14} />
-      </div>
-    </article>
+      ))}
+    </div>
   );
 }
 
-export function PendingCardSkeleton() {
+export function ListSkeleton({ rows }: { rows: number }) {
   return (
-    <article className="tile">
-      <Bone width="40%" height={22} />
-      <div className="tile-row">
-        <Bone width="55%" />
-        <div className="row">
-          <Bone width={150} height={28} radius={14} />
-          <Bone width={104} height={40} radius={20} />
+    <div className="queue-items" role="status">
+      <span className="visually-hidden">Loading</span>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="queue-item bones" aria-hidden>
+          <span className="row" style={{ justifyContent: 'space-between' }}>
+            <Bone width={80} height={16} />
+            <Bone width={64} height={22} radius={6} />
+          </span>
+          <Bone width="50%" height={14} />
+          <Bone width="80%" height={10} />
         </div>
-      </div>
-    </article>
+      ))}
+    </div>
   );
 }
 
 export function AssessmentCardSkeleton() {
   return (
-    <article className="panel">
-      <div className="panel-head">
-        <div className="row">
-          <Bone width={88} height={24} />
-          <Bone width={84} height={26} radius={8} />
-          <Bone width={72} height={26} radius={8} />
+    <article className="card assessment">
+      <div className="assessment-head">
+        <div className="bones">
+          <Bone width={110} height={10} />
+          <Bone width={220} height={26} />
+          <Bone width={280} height={12} />
         </div>
-        <Bone width={260} height={12} />
+        <div className="bones" style={{ width: 180 }}>
+          <Bone width="70%" height={10} />
+          <Bone height={30} />
+        </div>
       </div>
-      <div className="panel-body">
+      <div className="assessment-body">
         <div className="figures">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="figure bones">
               <Bone width="60%" height={12} />
-              <Bone width="80%" height={26} />
+              <Bone width="80%" height={24} />
             </div>
           ))}
         </div>
@@ -88,7 +94,7 @@ export function AssessmentCardSkeleton() {
         </div>
         <div className="bones">
           {[0, 1, 2, 3].map((i) => (
-            <Bone key={i} height={32} radius={8} />
+            <Bone key={i} height={36} radius={8} />
           ))}
         </div>
       </div>
@@ -99,12 +105,11 @@ export function AssessmentCardSkeleton() {
 export function DocumentSkeleton() {
   return (
     <div className="doc-item">
-      <Bone width={34} height={34} radius="50%" />
+      <Bone width={36} height={36} radius={10} />
       <span className="doc-text bones">
         <Bone width="70%" />
-        <Bone width="90%" height={12} />
+        <Bone width="90%" height={10} />
       </span>
-      <Bone width={64} height={24} radius={8} />
     </div>
   );
 }

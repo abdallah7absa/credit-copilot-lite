@@ -1,11 +1,19 @@
 import { useEffect, useState } from 'react';
 import { api, type Assessment, type Session } from './api';
 import { AssessmentCard } from './AssessmentCard';
-import { EmptyState, PageHeader, RECOMMENDATIONS } from './Cards';
+import {
+  approverOf,
+  EmptyState,
+  FilterTabs,
+  PageHeader,
+  RECOMMENDATIONS,
+  recommendationOf,
+  STATUSES,
+} from './Cards';
 import { ConfirmDialog } from './ConfirmDialog';
-import { money, roleLabel } from './format';
+import { Badge, money, roleLabel, StatusDot, timeAgo } from './format';
 import { Icon } from './Icon';
-import { AssessmentCardSkeleton, Loading } from './Skeleton';
+import { AssessmentCardSkeleton, ListSkeleton, Loading } from './Skeleton';
 import { useToast } from './Toast';
 import { useAction } from './useAction';
 
@@ -17,7 +25,16 @@ const FILTERS = {
 
 type Filter = keyof typeof FILTERS;
 
-export function Assessments({ session }: { session: Session }) {
+/** The queue on the left; the assessment it opens, with the decision form, on the right. */
+export function Assessments({
+  session,
+  selectedId,
+  onSelect,
+}: {
+  session: Session;
+  selectedId?: string;
+  onSelect: (id: string) => void;
+}) {
   const [assessments, setAssessments] = useState<Assessment[]>();
   const [filter, setFilter] = useState<Filter>('pending');
   const [search, setSearch] = useState('');
@@ -25,17 +42,28 @@ export function Assessments({ session }: { session: Session }) {
   const load = async () => setAssessments(await api('assessments', session));
 
   useEffect(() => {
-    void api<Assessment[]>('assessments', session).then(setAssessments);
+    void api<Assessment[]>('assessments', session).then((list) => {
+      setAssessments(list);
+      // An assessment opened by link may not be pending: show it anyway.
+      const opened = list.find((a) => a.id === selectedId);
+      if (opened && !FILTERS.pending.test(opened)) setFilter('all');
+      else if (!list.some(FILTERS.pending.test)) setFilter('all');
+    });
+    // Only on arrival: later selections come from this list.
   }, [session]);
 
   const term = search.trim().toLowerCase();
   const shown = (assessments ?? [])
     .filter(FILTERS[filter].test)
-    .filter((a) => !term || `${a.applicationId} ${a.preparedBy}`.toLowerCase().includes(term));
+    .filter((a) => !term || `${a.applicationId} ${a.preparedBy}`.toLowerCase().includes(term))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const selected =
+    (assessments ?? []).find((a) => a.id === selectedId) ?? (selectedId ? undefined : shown[0]);
 
   return (
     <>
       <PageHeader
+        eyebrow="Approvals"
         title="Decisions"
         subtitle={
           session.role === 'loan_officer'
@@ -43,51 +71,104 @@ export function Assessments({ session }: { session: Session }) {
             : 'Review each assessment, then approve or reject it within your authority.'
         }
       />
-      <div className="toolbar">
-        <div className="filter" role="group" aria-label="Filter">
-          {(Object.keys(FILTERS) as Filter[]).map((key) => (
-            <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>
-              {filter === key && <Icon name="check" size={18} />}
-              {FILTERS[key].label}
-              {assessments && ` (${assessments.filter(FILTERS[key].test).length})`}
-            </button>
-          ))}
-        </div>
-        <label className="search">
-          <Icon name="search" size={20} />
-          <input
-            type="search"
-            placeholder="Search by application or officer"
-            aria-label="Search assessments"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
-      </div>
-      {!assessments && (
-        <Loading count={2}>
-          <AssessmentCardSkeleton />
-        </Loading>
-      )}
-      {assessments && shown.length === 0 && (
-        <EmptyState
-          icon={term ? 'search' : 'checkCircle'}
-          title={term ? 'No matching assessments' : 'Nothing here'}
-        >
-          {term
-            ? `No assessment matches “${search.trim()}”.`
-            : filter === 'pending'
-              ? 'Nothing is waiting for a decision. Assess an application to add one.'
-              : 'Assessments appear here after an application is assessed.'}
-        </EmptyState>
-      )}
-      {shown.map((a) => (
-        <AssessmentCard key={a.id} assessment={a}>
-          {session.role !== 'loan_officer' && (
-            <Decide session={session} assessment={a} onDone={load} />
+      <div className="master-detail">
+        <aside className="card queue-list" aria-label="Assessments">
+          <div className="queue-list-head">
+            <FilterTabs
+              label="Filter"
+              value={filter}
+              onChange={setFilter}
+              options={(Object.keys(FILTERS) as Filter[]).map((key) => ({
+                key,
+                label: FILTERS[key].label,
+                count: assessments?.filter(FILTERS[key].test).length,
+              }))}
+            />
+            <label className="search-field compact">
+              <Icon name="search" size={18} />
+              <input
+                type="search"
+                placeholder="Application or officer"
+                aria-label="Search assessments"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </label>
+          </div>
+          {!assessments && <ListSkeleton rows={4} />}
+          {assessments && shown.length === 0 && (
+            <EmptyState
+              icon={term ? 'search' : 'checkCircle'}
+              title={term ? 'No matching assessments' : 'All caught up'}
+            >
+              {term
+                ? `No assessment matches “${search.trim()}”.`
+                : filter === 'pending'
+                  ? 'Nothing is waiting for a decision.'
+                  : 'Assessments appear here after an application is assessed.'}
+            </EmptyState>
           )}
-        </AssessmentCard>
-      ))}
+          <ul className="queue-items">
+            {shown.map((a) => {
+              const recommendation = recommendationOf(a);
+              const status = STATUSES[a.status];
+              return (
+                <li key={a.id}>
+                  <button
+                    className="queue-item"
+                    aria-current={selected?.id === a.id ? 'true' : undefined}
+                    onClick={() => onSelect(a.id)}
+                  >
+                    <span className="queue-item-top">
+                      <strong className="code">{a.applicationId}</strong>
+                      <Badge tone={recommendation.tone}>{recommendation.label}</Badge>
+                    </span>
+                    <span className="queue-item-amount">
+                      {a.recommendedAmount === null
+                        ? 'No amount'
+                        : `EGP ${money(a.recommendedAmount)}`}
+                    </span>
+                    <span className="queue-item-meta">
+                      <StatusDot tone={status.tone}>{status.label}</StatusDot>
+                      <span className="muted">
+                        {a.preparedBy} · {timeAgo(a.createdAt)}
+                      </span>
+                    </span>
+                    {a.status === 'pending_approval' && (
+                      <span className={`approver ${approverOf(a).tone}`}>
+                        <Icon name="shield" size={14} />
+                        {approverOf(a).label}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
+
+        <div className="detail">
+          {!assessments ? (
+            <Loading count={1}>
+              <AssessmentCardSkeleton />
+            </Loading>
+          ) : selected ? (
+            <AssessmentCard key={selected.id} assessment={selected}>
+              {session.role !== 'loan_officer' && (
+                <Decide session={session} assessment={selected} onDone={load} />
+              )}
+            </AssessmentCard>
+          ) : (
+            <div className="card">
+              <EmptyState icon="decisions" title="Select an assessment">
+                {selectedId
+                  ? 'That assessment was not found. Choose one from the list.'
+                  : 'Choose an assessment from the list to review it.'}
+              </EmptyState>
+            </div>
+          )}
+        </div>
+      </div>
     </>
   );
 }
@@ -174,7 +255,11 @@ function Decide({
 
   if (a.status === 'approved') {
     return (
-      <div className="stack decide">
+      <section className="decision-panel">
+        <div className="decision-head">
+          <h3>Issue the offer</h3>
+          <p className="muted small">Approved. Issuing sends the final offer to the customer.</p>
+        </div>
         {error && (
           <p className="notice error" role="alert">
             {error}
@@ -187,7 +272,7 @@ function Decide({
           </button>
         </div>
         {dialog}
-      </div>
+      </section>
     );
   }
   if (a.status !== 'pending_approval') return null;
@@ -202,27 +287,39 @@ function Decide({
   const canReject = clause.trim() !== '' && comment.trim().length >= 3;
 
   return (
-    <div className="stack decide">
+    <section className="decision-panel">
+      <div className="decision-head">
+        <h3>Your decision</h3>
+        <p className="muted small">
+          Recorded with your name and time. It cannot be changed afterwards.
+        </p>
+      </div>
       {ownWork && (
-        <p className="notice info">Prepared by you. Another officer must approve (PM-3).</p>
+        <p className="notice info">
+          <Icon name="info" size={18} />
+          Prepared by you. Another officer must approve (PM-3).
+        </p>
       )}
       {needsHigher && !ownWork && (
-        <p className="notice info">
+        <p className="notice warn">
+          <Icon name="warning" size={18} />
           Above your authority. Requires a {roleLabel(a.approvalRequiredFrom!)} (PM-2).
         </p>
       )}
       <div className="form-grid">
-        <label>
-          Comment
-          {a.recommendation === 'refer' ? ' (justification required to approve)' : ''}
+        <label className="field">
+          <span>
+            Comment
+            {a.recommendation === 'refer' ? ' (justification required to approve)' : ''}
+          </span>
           <textarea
             value={comment}
             placeholder="Reason for your decision"
             onChange={(e) => setComment(e.target.value)}
           />
         </label>
-        <label>
-          Clause not met (for rejection)
+        <label className="field">
+          <span>Clause not met (for rejection)</span>
           <input
             type="text"
             className="code"
@@ -273,6 +370,6 @@ function Decide({
         </small>
       </div>
       {dialog}
-    </div>
+    </section>
   );
 }
