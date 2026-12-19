@@ -135,7 +135,10 @@ export function App() {
               className="nav-indicator"
               style={{ transform: `translateY(${indicator.top}px)`, height: indicator.height }}
               aria-hidden
-            />
+            >
+              {/* A new key restarts the squash-and-stretch each time the page changes. */}
+              <span key={page} className="nav-indicator-shape" />
+            </span>
           )}
           {NAV.map(({ page: name, icon, hint }) => (
             <button
