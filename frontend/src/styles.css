@@ -348,7 +348,6 @@ button:disabled {
   background: none;
   color: var(--primary);
   font-weight: 600;
-  transition: color 0.2s 0.1s;
 }
 
 .nav-item .icon {
@@ -359,10 +358,8 @@ button:disabled {
   transform: scale(1.08);
 }
 
-/*
- * The white tab behind the current item. It takes the page colour, curves into the page,
- * slides to the new item and squashes as it lands, so it seems to flow between items.
- */
+/* The white tab behind the current item: it takes the page colour, curves into the page
+   and slides to the new item when the page changes. */
 .nav-indicator {
   position: absolute;
   top: 0;
@@ -370,8 +367,8 @@ button:disabled {
   right: 0;
   pointer-events: none;
   transition:
-    transform 0.45s cubic-bezier(0.65, 0, 0.35, 1),
-    height 0.45s cubic-bezier(0.65, 0, 0.35, 1);
+    transform 0.22s cubic-bezier(0.2, 0, 0, 1),
+    height 0.22s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .nav-indicator-shape {
@@ -379,17 +376,16 @@ button:disabled {
   inset: 0;
   border-radius: 12px 0 0 12px;
   background: var(--bg);
-  transform-origin: right center;
-  animation: tab-morph 0.55s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
+/* The two corners overlap the tab by a pixel, so no seam shows while it moves. */
 .nav-indicator-shape::before,
 .nav-indicator-shape::after {
   content: '';
   position: absolute;
   right: 0;
   width: 16px;
-  height: 16px;
+  height: 17px;
 }
 
 .nav-indicator-shape::before {
@@ -400,20 +396,6 @@ button:disabled {
 .nav-indicator-shape::after {
   bottom: -16px;
   background: radial-gradient(circle at 0 100%, transparent 15.5px, var(--bg) 16px);
-}
-
-@keyframes tab-morph {
-  0% {
-    transform: scale(0.86, 0.7);
-    border-radius: 24px 0 0 24px;
-  }
-  45% {
-    transform: scale(1.03, 1.12);
-    border-radius: 10px 0 0 10px;
-  }
-  100% {
-    transform: none;
-  }
 }
 
 .nav-count {
@@ -526,6 +508,8 @@ button:disabled {
 }
 
 .main {
+  /* Covers the sidebar's last pixel, so the tab meets the page without a hairline. */
+  box-shadow: -1px 0 0 var(--bg);
   display: flex;
   flex-direction: column;
   min-width: 0;
