@@ -2336,26 +2336,38 @@ details[open] summary .icon {
 
 .page-assistant {
   flex: 1;
-  max-width: none;
   min-height: 0;
-  padding: 0;
+  padding-bottom: 28px;
 }
 
-/* The assistant fills the whole area beside the sidebar, edge to edge. */
+/* The assistant fills the height of the window, with the same margins as the other pages. */
 .assistant {
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);
-  height: calc(100vh - 68px);
-  min-height: 0;
+  gap: 20px;
+  height: calc(100vh - 68px - 56px);
+  min-height: 480px;
 }
 
-.assistant > .card {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
+.assistant .messages {
+  padding: 28px max(24px, calc((100% - 860px) / 2));
 }
 
-.assistant > .doc-list {
+.assistant .composer,
+.assistant .suggestions,
+.assistant .composer-note {
+  width: min(860px, calc(100% - 40px));
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.assistant .composer {
+  padding: 6px 6px 6px 16px;
+}
+
+.doc-list {
   border-right: 1px solid var(--border);
   background: var(--surface);
 }
@@ -2394,12 +2406,15 @@ details[open] summary .icon {
   overflow: hidden;
 }
 
+/* Both panel headers are 76px tall, so their bottom borders line up. */
 .doc-list-head {
   display: flex;
-  align-items: flex-start;
+  flex: none;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 18px 16px 14px 20px;
+  height: 76px;
+  padding: 0 16px 0 20px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -2455,9 +2470,11 @@ details[open] summary .icon {
 
 .chat-head {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 12px;
-  padding: 14px 20px;
+  height: 76px;
+  padding: 0 20px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -3067,13 +3084,11 @@ details[open] summary .icon {
   .assistant {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
-    height: calc(100vh - 62px);
+    height: calc(100vh - 62px - 60px);
   }
 
   .assistant > .doc-list {
-    max-height: 200px;
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
+    max-height: 220px;
   }
 
   .login {
