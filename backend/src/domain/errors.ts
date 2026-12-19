@@ -63,3 +63,28 @@ export class FourEyesViolation extends DomainError {
   readonly code = 'four_eyes_violation';
   override readonly status = 403;
 }
+
+/** The same application is already being assessed, for example after a double click. */
+export class AssessmentInProgress extends DomainError {
+  readonly code = 'assessment_in_progress';
+  override readonly status = 409;
+}
+
+/** Re-ingestion is already running; two at once would race on the vector index. */
+export class IngestionInProgress extends DomainError {
+  readonly code = 'ingestion_in_progress';
+  override readonly status = 409;
+}
+
+/** The policy index was built with another embedding model, so searching it is meaningless. */
+export class KnowledgeIndexMismatch extends DomainError {
+  readonly code = 'index_mismatch';
+  override readonly status = 503;
+}
+
+/**
+ * Failures of the system, not of the application. They must never be saved as a decision
+ * about a customer: nothing is stored and the officer is asked to try again.
+ */
+export const isSystemFailure = (error: unknown) =>
+  error instanceof LlmUnavailable || error instanceof KnowledgeIndexMismatch;

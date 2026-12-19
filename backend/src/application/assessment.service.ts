@@ -9,8 +9,11 @@ import {
 import { assess, type AssessmentOutcome } from '../domain/assessment.js';
 import { findInForce, selectPolicyEdition } from '../domain/documents.js';
 import {
+  AssessmentInProgress,
   DomainError,
   InvalidLLMOutput,
+  InvalidStatusChange,
+  isSystemFailure,
   NotFound,
   PolicyLimitNotFound,
   UnverifiedExtraction,
@@ -38,7 +41,8 @@ export const extractionSchema = z.object({
   bureauScore: quoted(z.number().int().min(0).max(1000)),
 });
 
-const memoSchema = z.object({ memo: z.string().min(1) });
+// A memo is a few sentences; anything far longer means the model went off track.
+const memoSchema = z.object({ memo: z.string().min(1).max(4000) });
 
 /** What each memo placeholder means, so the model cannot put a figure in the wrong place. */
 const PLACEHOLDER_MEANINGS: Record<string, string> = {
@@ -68,6 +72,9 @@ interface Decision extends AssessmentOutcome {
 }
 
 export class AssessmentService {
+  /** Applications being assessed right now, so a double click cannot start a second run. */
+  private readonly running = new Set<string>();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly knowledge: KnowledgeService,
@@ -77,8 +84,32 @@ export class AssessmentService {
 
   /** Runs the fixed pipeline. Any expected failure becomes "Refer to human", never a guess. */
   async assessApplication(applicationId: string, preparedBy: string, requestId: string) {
+    if (this.running.has(applicationId)) {
+      throw new AssessmentInProgress(
+        `${applicationId} is already being assessed. Wait for that result instead of starting another.`,
+      );
+    }
+    this.running.add(applicationId);
+    try {
+      return await this.assessOnce(applicationId, preparedBy, requestId);
+    } finally {
+      this.running.delete(applicationId);
+    }
+  }
+
+  private async assessOnce(applicationId: string, preparedBy: string, requestId: string) {
     const application = await this.prisma.application.findUnique({ where: { id: applicationId } });
     if (!application) throw new NotFound(`Application ${applicationId} does not exist`);
+
+    // Once a human approved an offer, a new assessment could lead to a second offer.
+    const decided = await this.prisma.assessment.findFirst({
+      where: { applicationId, status: { in: ['approved', 'issued'] } },
+    });
+    if (decided) {
+      throw new InvalidStatusChange(
+        `${applicationId} already has an ${decided.status} offer, so it cannot be assessed again`,
+      );
+    }
 
     const run: Run = {
       steps: [],
@@ -91,30 +122,39 @@ export class AssessmentService {
     try {
       decision = await this.runPipeline(application.packText, run);
     } catch (error) {
-      if (!(error instanceof DomainError)) throw error;
+      // An outage says nothing about the customer: save nothing and let the officer retry.
+      if (!(error instanceof DomainError) || isSystemFailure(error)) throw error;
       run.steps.push(`failed: ${error.name}: ${error.message}`);
       decision = referral(`${error.name}: ${error.message}`);
     }
 
-    return this.prisma.assessment.create({
-      data: {
-        applicationId,
-        requestId,
-        status: 'pending_approval',
-        recommendation: decision.recommendation,
-        recommendedAmount: decision.recommendedAmount,
-        policyEdition: run.policyEdition,
-        referralReason: decision.referralReason,
-        memo: decision.memo,
-        calculation: decision.calculation ? { ...decision.calculation } : undefined,
-        rules: decision.rules.map((r) => ({ ...r, citation: { ...r.citation } })),
-        steps: run.steps,
-        chunkIds: run.chunkIds,
-        removedAttributes: run.removedAttributes,
-        tokens: run.tokens,
-        preparedBy,
-      },
-    });
+    // The new assessment replaces any older one still waiting, so only one can be approved.
+    const [, created] = await this.prisma.$transaction([
+      this.prisma.assessment.updateMany({
+        where: { applicationId, status: 'pending_approval' },
+        data: { status: 'superseded' },
+      }),
+      this.prisma.assessment.create({
+        data: {
+          applicationId,
+          requestId,
+          status: 'pending_approval',
+          recommendation: decision.recommendation,
+          recommendedAmount: decision.recommendedAmount,
+          policyEdition: run.policyEdition,
+          referralReason: decision.referralReason,
+          memo: decision.memo,
+          calculation: decision.calculation ? { ...decision.calculation } : undefined,
+          rules: decision.rules.map((r) => ({ ...r, citation: { ...r.citation } })),
+          steps: run.steps,
+          chunkIds: run.chunkIds,
+          removedAttributes: run.removedAttributes,
+          tokens: run.tokens,
+          preparedBy,
+        },
+      }),
+    ]);
+    return created;
   }
 
   private async runPipeline(packText: string, run: Run): Promise<Decision> {
@@ -165,7 +205,7 @@ export class AssessmentService {
       run.steps.push('draft_memo', 'saved_as_pending');
       return { ...outcome, memo, referralReason: referralReason(outcome) };
     } catch (error) {
-      if (!(error instanceof DomainError)) throw error;
+      if (!(error instanceof DomainError) || isSystemFailure(error)) throw error;
       run.steps.push(`draft_memo failed: ${error.message}`, 'saved_as_pending');
       const reason = `${error.name}: ${error.message}`;
       return {

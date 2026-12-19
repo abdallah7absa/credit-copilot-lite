@@ -59,7 +59,9 @@ export function Home({
   const rows = loaded ? withLatest(applications, assessments) : [];
   const pending = (assessments ?? []).filter((a) => a.status === 'pending_approval');
   const senior = pending.filter((a) => a.approvalRequiredFrom === 'senior_credit_officer');
-  const decided = (assessments ?? []).filter((a) => a.status !== 'pending_approval');
+  const decided = (assessments ?? []).filter((a) =>
+    ['approved', 'rejected', 'issued'].includes(a.status),
+  );
   const approved = decided.filter((a) => a.status === 'approved' || a.status === 'issued');
   const latest = rows.flatMap((r) => (r.latest ? [r.latest] : []));
   const withDbr = latest.filter((a) => a.calculation);

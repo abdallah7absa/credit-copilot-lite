@@ -16,4 +16,6 @@ export type Role = 'loan_officer' | 'credit_officer' | 'senior_credit_officer';
 
 export type Recommendation = 'approve' | 'counter_offer' | 'decline' | 'refer';
 
-export type AssessmentStatus = 'pending_approval' | 'approved' | 'rejected' | 'issued';
+/** Superseded: replaced by a newer assessment of the same application before anyone decided. */
+export type AssessmentStatus =
+  'pending_approval' | 'approved' | 'rejected' | 'issued' | 'superseded';

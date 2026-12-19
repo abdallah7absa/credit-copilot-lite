@@ -1,5 +1,6 @@
 import { connect, type Connection, type Table } from '@lancedb/lancedb';
 import { VectorStore, type VectorHit, type VectorRecord } from '../../application/ports.js';
+import { KnowledgeIndexMismatch } from '../../domain/errors.js';
 
 const TABLE = 'chunks';
 const quote = (text: string) => `'${text.replaceAll("'", "''")}'`;
@@ -33,6 +34,13 @@ export class LanceVectorStore extends VectorStore {
   async search(vector: number[], limit: number, documentCodes: string[]): Promise<VectorHit[]> {
     const table = await this.table();
     if (!table || documentCodes.length === 0) return [];
+    // Vectors from another embedding model cannot be compared; say so instead of crashing.
+    const stored = await this.dimensions(table);
+    if (stored !== vector.length) {
+      throw new KnowledgeIndexMismatch(
+        `The policy index was built with a different embedding model (${stored} vs ${vector.length} dimensions). An officer must re-ingest the documents.`,
+      );
+    }
     const rows = await table
       .vectorSearch(vector)
       .distanceType('cosine')

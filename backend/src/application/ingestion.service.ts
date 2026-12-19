@@ -3,7 +3,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chunkByClause, chunkPricing, type Chunk, type PageText } from '../domain/chunking.js';
 import { describeDocument, type DocumentInfo } from '../domain/documents.js';
-import { IngestionFailed } from '../domain/errors.js';
+import { IngestionFailed, IngestionInProgress } from '../domain/errors.js';
 import type { PrismaService } from '../infrastructure/database/prisma.service.js';
 import { readPdf } from '../infrastructure/documents/pdf.js';
 import type { LlmProvider, VectorStore } from './ports.js';
@@ -26,6 +26,20 @@ export class IngestionService {
 
   /** Only the policy folder is ever read here; applications never enter the knowledge base. */
   async ingestAll(): Promise<IngestionReport[]> {
+    // Two runs at once would race on the vector index.
+    if (this.running)
+      throw new IngestionInProgress('Re-ingestion is already running. Try again when it finishes.');
+    this.running = true;
+    try {
+      return await this.ingestEvery();
+    } finally {
+      this.running = false;
+    }
+  }
+
+  private running = false;
+
+  private async ingestEvery(): Promise<IngestionReport[]> {
     const files = (await readdir(this.policyDirectory)).sort();
     const reports: IngestionReport[] = [];
     for (const fileName of files) {

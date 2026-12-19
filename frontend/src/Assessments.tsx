@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, type Assessment, type Session } from './api';
+import { api, ApiError, type Assessment, type Session } from './api';
 import { AssessmentCard } from './AssessmentCard';
 import {
   approverOf,
@@ -19,7 +19,11 @@ import { useAction } from './useAction';
 
 const FILTERS = {
   pending: { label: 'Pending', test: (a: Assessment) => a.status === 'pending_approval' },
-  decided: { label: 'Decided', test: (a: Assessment) => a.status !== 'pending_approval' },
+  decided: {
+    label: 'Decided',
+    // Superseded ones were never decided; they stay under All for the audit trail.
+    test: (a: Assessment) => !['pending_approval', 'superseded'].includes(a.status),
+  },
   all: { label: 'All', test: () => true },
 };
 
@@ -40,6 +44,15 @@ export function Assessments({
   const [search, setSearch] = useState('');
 
   const load = async () => setAssessments(await api('assessments', session));
+
+  // Other officers decide too: refresh while the page is open, so nobody acts on stale data.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') void load().catch(() => {});
+    }, 20_000);
+    return () => clearInterval(timer);
+    // The session does not change while the page is open.
+  }, [session]);
 
   useEffect(() => {
     void api<Assessment[]>('assessments', session).then((list) => {
@@ -199,6 +212,14 @@ function Decide({
         action === 'approve' ? { comment } : action === 'reject' ? { comment, clause } : undefined;
       try {
         await api(`assessments/${a.id}/${action}`, session, body, 'POST');
+      } catch (error) {
+        // Someone else decided first, or a newer assessment replaced this one: show the truth.
+        if (error instanceof ApiError && error.status === 409) {
+          await onDone();
+          toast(error.message, 'error');
+          return;
+        }
+        throw error;
       } finally {
         setConfirming(undefined);
       }

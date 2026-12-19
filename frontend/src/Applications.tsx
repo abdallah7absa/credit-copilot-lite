@@ -22,6 +22,8 @@ import { useAction } from './useAction';
 
 type Filter = 'all' | 'new' | 'assessed';
 
+const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
+
 /** The assessment pipeline, in the order the backend runs it. */
 const ASSESS_STEPS = [
   'Reading the application pack',
@@ -75,6 +77,14 @@ export function Applications({
 
   const upload = (file: File) =>
     run(async () => {
+      // Checked here for a quick, clear answer; the server checks again.
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+        throw new Error(`${file.name} is not a PDF. Upload the application pack as one PDF file.`);
+      }
+      if (file.size > MAX_UPLOAD_BYTES) {
+        throw new Error(`${file.name} is larger than 2 MB. Compress it or split the scan.`);
+      }
+      if (file.size === 0) throw new Error(`${file.name} is empty.`);
       const body = new FormData();
       body.append('file', file);
       const { id } = await api<{ id: string }>('applications', session, body);
@@ -250,18 +260,28 @@ export function Applications({
                               View
                             </button>
                           )}
-                          <button
-                            className={`btn small ${latest ? 'secondary' : 'primary'}`}
-                            onClick={() => void assess(a.id)}
-                            disabled={busy}
-                          >
-                            {assessing ? (
-                              <span className="spinner" aria-hidden />
-                            ) : (
-                              <Icon name={latest ? 'refresh' : 'play'} size={16} />
-                            )}
-                            {assessing ? 'Assessing' : latest ? 'Re-assess' : 'Assess'}
-                          </button>
+                          {latest && ['approved', 'issued'].includes(latest.status) ? (
+                            <span
+                              className="locked-note"
+                              title="An approved offer cannot be assessed again"
+                            >
+                              <Icon name="lock" size={14} />
+                              Offer {latest.status}
+                            </span>
+                          ) : (
+                            <button
+                              className={`btn small ${latest ? 'secondary' : 'primary'}`}
+                              onClick={() => void assess(a.id)}
+                              disabled={busy}
+                            >
+                              {assessing ? (
+                                <span className="spinner" aria-hidden />
+                              ) : (
+                                <Icon name={latest ? 'refresh' : 'play'} size={16} />
+                              )}
+                              {assessing ? 'Assessing' : latest ? 'Re-assess' : 'Assess'}
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

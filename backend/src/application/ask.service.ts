@@ -21,10 +21,11 @@ export interface Answer {
   tokens: number;
 }
 
+// Bounded, so a runaway reply is refused instead of shown.
 const answerSchema = z.object({
   answerable: z.boolean(),
-  answer: z.string(),
-  citations: z.array(z.string()),
+  answer: z.string().max(3000),
+  citations: z.array(z.string()).max(20),
 });
 
 export class AskService {
@@ -82,7 +83,7 @@ export class AskService {
 
     // Second guard: the model must cite passages it was actually given.
     const cited = chunks.filter((c) => output.citations.includes(c.id));
-    if (!output.answerable || cited.length === 0) {
+    if (!output.answerable || cited.length === 0 || output.answer.trim() === '') {
       return refuse('not_in_passages', completion.tokens);
     }
     // Third guard: every number must come from the cited passages or the question.

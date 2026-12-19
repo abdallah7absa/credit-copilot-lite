@@ -19,6 +19,17 @@ const EXAMPLES = [
   "What is the bank's policy on crypto-backed loans?",
 ];
 
+/** Why an answer was withheld, in words an officer can act on. */
+const REFUSALS: Record<string, string> = {
+  no_chunk_above_threshold: 'Nothing in the policy documents is close enough to this question.',
+  not_in_passages: 'The passages found do not answer this question.',
+  unsupported_number:
+    'The draft answer contained a figure that is not in the policy, so it was withheld.',
+  invalid_llm_output: 'The AI’s reply could not be checked, so it was withheld. Try rephrasing.',
+};
+
+const MAX_QUESTION = 500;
+
 const THINKING = [
   'Searching the policy documents',
   'Reading the most relevant clauses',
@@ -143,7 +154,17 @@ export function Ask({
                     }
                   />
                 ) : m.error ? (
-                  <p className="bubble in error">{m.error}</p>
+                  <div className="bubble in error">
+                    <p>{m.error}</p>
+                    <button
+                      className="btn secondary small"
+                      disabled={busy}
+                      onClick={() => void ask(m.question)}
+                    >
+                      <Icon name="refresh" size={14} />
+                      Try again
+                    </button>
+                  </div>
                 ) : (
                   <div className="bubble in thinking">
                     <AiProgress compact title="Working on it" steps={THINKING} stepMs={1800} />
@@ -172,9 +193,15 @@ export function Ask({
             type="text"
             aria-label="Question"
             placeholder="Ask about the credit policy…"
+            maxLength={MAX_QUESTION}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
           />
+          {question.length > MAX_QUESTION - 100 && (
+            <span className="char-count">
+              {question.length}/{MAX_QUESTION}
+            </span>
+          )}
           <button
             className="icon-btn filled"
             aria-label="Send"
@@ -220,6 +247,9 @@ function AnswerBubble({
         <p>{shown}</p>
         {finished && (
           <div className="reveal">
+            <p>
+              {REFUSALS[answer.reason] ?? 'The answer could not be verified, so it was withheld.'}
+            </p>
             <p>Please refer the question to a credit officer.</p>
             <span className="code small">{answer.reason}</span>
           </div>

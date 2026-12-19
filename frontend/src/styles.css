@@ -3327,3 +3327,47 @@ details[open] summary .icon {
   background: linear-gradient(90deg, var(--gold-soft), transparent 60%);
   box-shadow: inset 3px 0 0 var(--gold);
 }
+
+/* Edge cases */
+
+.offline-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 13px;
+  font-weight: 500;
+  border-bottom: 1px solid color-mix(in srgb, var(--warn) 25%, transparent);
+}
+
+.ai-tag {
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.locked-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.char-count {
+  color: var(--text-3);
+  font: 500 12px var(--mono);
+}
+
+.bubble.in.error .btn {
+  justify-self: start;
+}

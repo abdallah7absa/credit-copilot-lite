@@ -8,6 +8,7 @@ export const STATUSES: Record<Assessment['status'], { label: string; tone: Tone 
   approved: { label: 'Approved', tone: 'ok' },
   rejected: { label: 'Rejected', tone: 'bad' },
   issued: { label: 'Offer issued', tone: 'info' },
+  superseded: { label: 'Superseded', tone: 'neutral' },
 };
 
 export const NOT_ASSESSED = { label: 'Not assessed', tone: 'neutral' as Tone };

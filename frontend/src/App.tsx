@@ -45,6 +45,7 @@ export function App() {
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const [result, setResult] = useState<Assessment>();
   const [pending, setPending] = useState(0);
+  const [online, setOnline] = useState(() => navigator.onLine);
   const [indicator, setIndicator] = useState<{ top: number; height: number }>();
   const navRef = useRef<HTMLElement>(null);
   const page = route.page;
@@ -61,6 +62,25 @@ export function App() {
     setRouteState({ page: next, id });
     setDrawerOpen(false);
   }
+
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+
+  // Closing the tab while the AI works or a decision is sent loses the answer on screen.
+  useEffect(() => {
+    const onLeave = (event: BeforeUnloadEvent) => {
+      if (document.querySelector('.ai-progress, .spinner')) event.preventDefault();
+    };
+    window.addEventListener('beforeunload', onLeave);
+    return () => window.removeEventListener('beforeunload', onLeave);
+  }, []);
 
   useEffect(() => {
     const onHash = () => setRouteState(routeFromHash());
@@ -83,9 +103,16 @@ export function App() {
 
   useEffect(() => {
     if (!session) return;
-    void api<Assessment[]>('assessments', session).then((list) =>
-      setPending(list.filter((a) => a.status === 'pending_approval').length),
-    );
+    const refresh = () =>
+      api<Assessment[]>('assessments', session)
+        .then((list) => setPending(list.filter((a) => a.status === 'pending_approval').length))
+        .catch(() => {});
+    void refresh();
+    // Other officers add and decide assessments too; keep the count honest.
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh();
+    }, 30_000);
+    return () => clearInterval(timer);
   }, [session, route, result]);
 
   function toggleTheme() {
@@ -232,6 +259,13 @@ export function App() {
           </div>
         </header>
 
+        {!online && (
+          <div className="offline-banner" role="alert">
+            <Icon name="warning" size={18} />
+            You are offline. Nothing can be assessed, approved or asked until the connection
+            returns.
+          </div>
+        )}
         <main className={`page page-${page.toLowerCase()}`}>
           {page === 'Overview' && <Home session={session} onOpen={go} />}
           {page === 'Assistant' && <Ask session={session} chat={chat} setChat={setChat} />}

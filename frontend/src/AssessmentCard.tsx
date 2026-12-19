@@ -52,6 +52,25 @@ export function AssessmentCard({
       </header>
 
       <div className="assessment-body">
+        {a.status === 'superseded' && (
+          <p className="notice info">
+            <Icon name="history" size={18} />
+            <span>
+              A newer assessment of {a.applicationId} replaced this one. It is kept for the audit
+              trail and can no longer be decided.
+            </span>
+          </p>
+        )}
+        {!c && (
+          <p className="notice error">
+            <Icon name="error" size={18} />
+            <span>
+              <strong>The automatic assessment could not finish</strong>, so no figures were
+              calculated and nothing can be approved. Re-assess the application, or reject it with a
+              clause after reviewing the documents yourself.
+            </span>
+          </p>
+        )}
         {a.referralReason && (
           <p className="notice warn">
             <Icon name="warning" size={18} />
@@ -96,6 +115,9 @@ export function AssessmentCard({
             <h3>
               <Icon name="document" size={18} />
               Credit memo
+              <span className="ai-tag" title="Worded by the AI; every figure is filled in by code">
+                AI-drafted
+              </span>
             </h3>
             <p>{a.memo}</p>
           </section>
@@ -141,6 +163,14 @@ function AuditTrail({ assessment: a }: { assessment: Assessment }) {
           {a.decisionComment && <q>{a.decisionComment}</q>}
         </>
       ),
+    });
+  }
+  if (a.status === 'superseded') {
+    steps.push({
+      tone: 'neutral',
+      icon: 'refresh',
+      title: 'Superseded',
+      detail: 'Replaced by a newer assessment before anyone decided',
     });
   }
   if (a.status === 'issued') {
