@@ -3135,3 +3135,195 @@ details[open] summary .icon {
     padding: 24px;
   }
 }
+
+/* AI at work */
+
+.ai-progress {
+  display: grid;
+  gap: 14px;
+  padding: 20px 22px;
+}
+
+.ai-progress.compact {
+  gap: 10px;
+  padding: 0;
+  min-width: 260px;
+}
+
+.ai-progress-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ai-progress-head strong {
+  font-weight: 600;
+}
+
+.ai-timer {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface-3);
+  color: var(--text-2);
+  font: 500 12px var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A soft glowing orb that breathes while the model works. */
+.ai-orb {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--gold), #327492, #6f9766, var(--gold));
+  animation:
+    orb-spin 2.4s linear infinite,
+    orb-breathe 1.6s ease-in-out infinite;
+}
+
+.ai-orb::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(186 155 96 / 45%), transparent 70%);
+  animation: orb-breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes orb-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes orb-breathe {
+  50% {
+    scale: 1.15;
+    opacity: 0.85;
+  }
+}
+
+.ai-steps {
+  display: grid;
+  gap: 8px;
+}
+
+.ai-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-3);
+  font-size: 13px;
+  transition: color 0.3s;
+}
+
+.ai-steps li.active {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.ai-steps li.done {
+  color: var(--text-2);
+}
+
+.ai-step-mark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+  transition:
+    background 0.3s,
+    border-color 0.3s;
+}
+
+.ai-steps li.active .ai-step-mark {
+  border-color: transparent;
+  color: var(--primary);
+}
+
+.ai-steps li.active .spinner {
+  width: 18px;
+  height: 18px;
+}
+
+.ai-steps li.done .ai-step-mark {
+  border-color: var(--ok-fill);
+  background: var(--ok-fill);
+  color: #fff;
+  animation: pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes pop {
+  from {
+    scale: 0.4;
+  }
+}
+
+/* A shimmering line under the steps, so the panel never looks frozen. */
+.ai-progress:not(.compact)::after {
+  content: '';
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), #327492, transparent) 0 0 / 40% 100%
+    no-repeat var(--surface-3);
+  animation: sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes sweep {
+  from {
+    background-position: -40% 0;
+  }
+  to {
+    background-position: 140% 0;
+  }
+}
+
+.ai-card {
+  border-color: color-mix(in srgb, var(--gold) 40%, var(--border));
+}
+
+.ai-card-note {
+  padding: 0 22px 18px;
+}
+
+.bubble.thinking {
+  padding: 14px 16px;
+}
+
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--primary);
+  animation: blink-caret 0.8s steps(1) infinite;
+}
+
+@keyframes blink-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.reveal,
+.reveal .cite {
+  animation: fade-up 0.35s ease-out both;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.data-table tr.assessing {
+  background: linear-gradient(90deg, var(--gold-soft), transparent 60%);
+  box-shadow: inset 3px 0 0 var(--gold);
+}

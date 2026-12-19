@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, type Application, type Assessment, type Session } from './api';
 import type { Page } from './App';
+import { AiProgress } from './AiProgress';
 import { AssessmentCard } from './AssessmentCard';
 import {
   CardHeader,
@@ -15,11 +16,20 @@ import {
 } from './Cards';
 import { Badge, compactMoney, formatDate, money, StatusDot } from './format';
 import { Icon } from './Icon';
-import { AssessmentCardSkeleton, Loading, TableSkeleton } from './Skeleton';
+import { TableSkeleton } from './Skeleton';
 import { useToast } from './Toast';
 import { useAction } from './useAction';
 
 type Filter = 'all' | 'new' | 'assessed';
+
+/** The assessment pipeline, in the order the backend runs it. */
+const ASSESS_STEPS = [
+  'Reading the application pack',
+  'Extracting the applicant’s details',
+  'Checking every rule against the policy in force',
+  'Calculating installment, DBR and eligibility',
+  'Drafting the credit memo',
+];
 
 export function Applications({
   session,
@@ -200,7 +210,7 @@ export function Applications({
                     <tr
                       key={a.id}
                       data-app={a.id}
-                      className={highlight === a.id ? 'highlight' : ''}
+                      className={assessing ? 'assessing' : highlight === a.id ? 'highlight' : ''}
                     >
                       <td>
                         <span className="app-id">
@@ -305,9 +315,12 @@ export function Applications({
                 </div>
               </AssessmentCard>
             ) : (
-              <Loading count={1}>
-                <AssessmentCardSkeleton />
-              </Loading>
+              <div className="card ai-card">
+                <AiProgress title={`Assessing ${assessingId}`} steps={ASSESS_STEPS} stepMs={2400} />
+                <p className="muted small ai-card-note">
+                  You can keep working; the result appears here and is saved for approval.
+                </p>
+              </div>
             )}
           </section>
         )}

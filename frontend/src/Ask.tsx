@@ -7,6 +7,7 @@ import {
   type Session,
 } from './api';
 import { Badge } from './format';
+import { AiProgress, useTypewriter } from './AiProgress';
 import { Icon } from './Icon';
 import { DocumentSkeleton, Loading } from './Skeleton';
 import { useAction } from './useAction';
@@ -18,6 +19,12 @@ const EXAMPLES = [
   "What is the bank's policy on crypto-backed loans?",
 ];
 
+const THINKING = [
+  'Searching the policy documents',
+  'Reading the most relevant clauses',
+  'Writing an answer with citations',
+];
+
 const today = new Date().toISOString().slice(0, 10);
 
 export interface ChatMessage {
@@ -25,6 +32,8 @@ export interface ChatMessage {
   question: string;
   answer?: Answer;
   error?: string;
+  /** True until a newly arrived answer has been typed out once. */
+  fresh?: boolean;
 }
 
 /** The chat history is kept by the parent so it survives switching pages. */
@@ -54,7 +63,7 @@ export function Ask({
     const update = (patch: Partial<ChatMessage>) =>
       setChat((c) => c.map((m) => (m.id === id ? { ...m, ...patch } : m)));
     try {
-      update({ answer: await api<Answer>('ask', session, { question: text }) });
+      update({ answer: await api<Answer>('ask', session, { question: text }), fresh: true });
     } catch (error) {
       update({ error: (error as Error).message });
     } finally {
@@ -126,15 +135,19 @@ export function Ask({
                   <Icon name="assistant" size={16} />
                 </span>
                 {m.answer ? (
-                  <AnswerBubble answer={m.answer} />
+                  <AnswerBubble
+                    answer={m.answer}
+                    animate={m.fresh === true}
+                    onRevealed={() =>
+                      setChat((c) => c.map((x) => (x.id === m.id ? { ...x, fresh: false } : x)))
+                    }
+                  />
                 ) : m.error ? (
                   <p className="bubble in error">{m.error}</p>
                 ) : (
-                  <p className="bubble in typing" aria-label="Searching">
-                    <span />
-                    <span />
-                    <span />
-                  </p>
+                  <div className="bubble in thinking">
+                    <AiProgress compact title="Working on it" steps={THINKING} stepMs={1800} />
+                  </div>
                 )}
               </div>
             </Fragment>
@@ -178,28 +191,63 @@ export function Ask({
   );
 }
 
-function AnswerBubble({ answer }: { answer: Answer }) {
+function AnswerBubble({
+  answer,
+  animate,
+  onRevealed,
+}: {
+  answer: Answer;
+  animate: boolean;
+  onRevealed: () => void;
+}) {
+  const { shown, finished } = useTypewriter(answer.answer, animate, onRevealed);
+  const [copied, setCopied] = useState(false);
+
+  function copy() {
+    const sources = answer.citations.map((c) => `${c.documentCode} ${c.clause}, p. ${c.page}`);
+    const text = sources.length
+      ? `${answer.answer}\n\nSources: ${sources.join('; ')}`
+      : answer.answer;
+    void navigator.clipboard.writeText(text).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  }
+
   if (answer.reason) {
     return (
       <div className="bubble in warn">
-        <p>{answer.answer}</p>
-        <p>Please refer the question to a credit officer.</p>
-        <span className="code small">{answer.reason}</span>
+        <p>{shown}</p>
+        {finished && (
+          <div className="reveal">
+            <p>Please refer the question to a credit officer.</p>
+            <span className="code small">{answer.reason}</span>
+          </div>
+        )}
       </div>
     );
   }
   return (
     <div className="bubble in">
-      <p>{answer.answer}</p>
-      <div className="citations">
-        <span className="citations-label">Sources</span>
-        {answer.citations.map((c) => (
-          <span key={c.chunkId} className="cite">
-            <Icon name="document" size={14} />
-            {c.documentCode} · {c.clause} · p. {c.page}
-          </span>
-        ))}
-      </div>
+      <p>
+        {shown}
+        {!finished && <span className="caret" aria-hidden />}
+      </p>
+      {finished && (
+        <div className="citations reveal">
+          <span className="citations-label">Sources</span>
+          {answer.citations.map((c, i) => (
+            <span key={c.chunkId} className="cite" style={{ animationDelay: `${i * 80}ms` }}>
+              <Icon name="document" size={14} />
+              {c.documentCode} · {c.clause} · p. {c.page}
+            </span>
+          ))}
+          <button className="btn ghost small push-end" onClick={copy}>
+            <Icon name={copied ? 'check' : 'document'} size={14} />
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
